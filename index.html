@@ -699,6 +699,7 @@ var XIC={
  unlock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.500-2"/>',
  print:'<path d="M7 9V4h10v5M7 17H4v-7h16v7h-3"/><rect x="7" y="14" width="10" height="7" rx="1"/>',
  filter:'<path d="M4 5h16l-6 8v6l-4-2v-4z"/>',
+ cig:'<rect x="2" y="14" width="14" height="4.500" rx="1"/><path d="M6 14v4.500"/><path d="M16 14h3.500v4.500H16" stroke="var(--brand,#FF6900)" fill="var(--brand,#FF6900)" fill-opacity=".35"/><path d="M21.500 14v4.500" stroke="var(--brand,#FF6900)"/><path d="M17.500 11c0-2.200-2.300-1.800-2.300-4.200M21 11c0-3-3.200-2.800-3.200-6"/>',
  dot:'<circle cx="12" cy="12" r="3.200"/>'
 };
 var XMAP={'🧾':'receipt','📄':'file','📝':'edit','📑':'file','📜':'file','📃':'file','🗒':'clip','📋':'clip','🗂':'folder','🗃':'folder','📂':'folder','📁':'folder','🗄':'db','💾':'save',
@@ -708,12 +709,12 @@ var XMAP={'🧾':'receipt','📄':'file','📝':'edit','📑':'file','📜':'fil
  '📅':'calendar','📆':'calendar','🗓':'calendar','⏰':'clock','⏱':'clock','🍅':'clock','⚙':'gear','🛡':'shield','🔔':'bell','📣':'bell','🚨':'alert','💬':'chat','✉':'mail','📨':'mail','📞':'phone','🎧':'phone',
  '🔍':'search','🔎':'search','🧰':'tool','🧱':'puzzle','🧩':'puzzle','💠':'puzzle','🧭':'compass','🩺':'pulse','🩸':'pulse','🧪':'pulse','🏢':'building','🏛':'bank','🏗':'building','🏠':'home','🧢':'store',
  '📘':'book','📚':'book','📒':'book','📖':'book','🗞':'file','📇':'clip','🌍':'globe','🌐':'globe','🗺':'map','📌':'pin','🔗':'link','🤖':'spark','🧠':'spark','💡':'bulb','🌱':'leaf','🌴':'leaf','🚀':'rocket','💎':'spark',
- '📥':'down','📤':'upl','🖊':'edit','✍':'edit','✏':'edit','👁':'eye','🪶':'leaf','✔':'check','✅':'check','❌':'x','✖':'x','🔒':'lock','🔓':'unlock','⚠':'alert','🖨':'print','🧹':'spark','🔧':'tool','🛠':'tool','⬇':'down','⬆':'upl','📍':'map','🔑':'lock','⭐':'award','🧑‍💼':'user','💼':'bag','🕒':'clock','⏳':'clock','🔥':'spark','❓':'alert','🗳':'box','🎨':'spark','🟦':'grid','🟢':'dot','🟡':'dot','🔴':'dot','🤨':'alert','🌙':'moon','☀':'sun'};
+ '📥':'down','📤':'upl','🖊':'edit','✍':'edit','✏':'edit','👁':'eye','🚬':'cig','🚪':'cig','🪶':'leaf','✔':'check','✅':'check','❌':'x','✖':'x','🔒':'lock','🔓':'unlock','⚠':'alert','🖨':'print','🧹':'spark','🔧':'tool','🛠':'tool','⬇':'down','⬆':'upl','📍':'map','🔑':'lock','⭐':'award','🧑‍💼':'user','💼':'bag','🕒':'clock','⏳':'clock','🔥':'spark','❓':'alert','🗳':'box','🎨':'spark','🟦':'grid','🟢':'dot','🟡':'dot','🔴':'dot','🤨':'alert','🌙':'moon','☀':'sun'};
 var XRE=/^\s*((?:\p{Extended_Pictographic}|[←-⇿])️?(?:‍\p{Extended_Pictographic}️?)*)\s*/u;
 function xicSVG(n){return '<svg viewBox="0 0 24 24" aria-hidden="true">'+(XIC[n]||XIC.dot)+'</svg>';}
 function xicOf(em){var k=String(em||'').replace(/️/g,'').split('‍')[0];return XMAP[k]||'dot';}
 function iconizeEl(el,strict){
-  if(!el||el.__xic)return;
+  if(!el||(el.__xic&&el.querySelector('.xic')))return; // اگر متن دکمه دوباره نوشته شده باشد، آیکن دوباره ساخته می‌شود
   var first=null;for(var i=0;i<el.childNodes.length;i++){var n=el.childNodes[i];if(n.nodeType===3&&!n.nodeValue.trim())continue;first=n;break;}
   if(!first)return;
   if(first.nodeType===3){var m=XRE.exec(first.nodeValue);if(!m)return;
@@ -759,11 +760,11 @@ document.addEventListener('DOMContentLoaded',function(){iconizeAll();
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.75</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.77</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.75</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.77</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2515,7 +2516,7 @@ async function bridgeTest(){
 /* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
    ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
    خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
-const APP_VER=375;
+const APP_VER=377;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -3727,7 +3728,7 @@ function bscMsMine(e,rec){ // آیا این هدف BSC / سنجه متعلق ب�
 function isAdmin(){return myRole()==='ادمین';}
 function whoami(){
   const el=document.getElementById('who');if(session)_rememberMe();try{if(!session&&_offMe()==='?'){const l=document.getElementById('login');if(l&&!l.classList.contains('show')){fillLoginForm();l.classList.add('show');const er=document.getElementById('l_err');if(er)er.textContent='برای ادامه یک بار وارد شو؛ داده‌های این دستگاه سر جایش است.';}}}catch(_e){}if(el)el.textContent=session?myEmail()+' · '+myRole():(authed()?myEmail()+' · '+myRole()+' · آفلاین':'حالت محلی · ادمین');
-  const ab=document.getElementById('authbtn');if(ab)ab.textContent=session?'🚪 خروج':'ورود';
+  const ab=document.getElementById('authbtn');if(ab){ab.textContent=session?'🚬 خروج':'ورود';ab.title=session?'خروج از سیستم':'ورود';}
   const pend=isPending();
   const bmap={quickbtn:'quicknote',pomobtn:'pomo',mycalbtn:'cal'};
   ['quickbtn','pomobtn','rembtn','mycalbtn'].forEach(i=>{const b=document.getElementById(i);if(b)b.style.display=(pend||(bmap[i]&&!canView(bmap[i])))?'none':'';});
@@ -15704,7 +15705,17 @@ function _qaEnts(list){ // 🔗 دکمه‌های دسترسی سریع به ب�
   const btns=list.filter(([k])=>E[k]&&canSee(k)).map(([k,l])=>`<button class="btn gh sm" onclick="go('list','${k}')">${E[k].ic} ${l} <b>${menuCount(k).toLocaleString('fa-IR')}</b></button>`).join('');
   return btns?`<div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:10px">${btns}</div>`:'';
 }
+/* 🛟 v3.76 — رندرِ تودرتو: وقتی صفحه در حال بازسازی است و فیلدِ فعال حذف می‌شود، مرورگر رویداد blur/change آن را اجرا می‌کند؛
+   اگر آن رویداد دوباره render() صدا بزند، DOM وسط کار عوض می‌شود و خطای «The node to be removed is no longer a child» می‌آید.
+   حالا رندرِ دوم به بعد از پایانِ رندرِ اول موکول می‌شود. */
+let _rendering=false,_reRender=false;
 function render(){
+  if(_rendering){_reRender=true;return;}
+  _rendering=true;
+  try{_renderCore();}finally{_rendering=false;}
+  if(_reRender){_reRender=false;setTimeout(()=>{try{render();}catch(e){}},0);}
+}
+function _renderCore(){
   try{const _sb=document.getElementById('simbtn_wrap');if(_sb)_sb.innerHTML=uiSimpleBadge();}catch(e){}
   if(view&&view.type==='myhub'){view.type='me';view.meTab='hub';} // 🗂 تلفیق‌شده در میز کار
   if(view&&['findash','finform','invdash','cfaacad','gdash','epcfdash','cdash','portdash','tokendash','agiledash','module'].includes(view.type)&&(view.type!=='module'||!view.flt))view={type:'me'}; // 🛡 صفحات حذف‌شده/ناقص
@@ -15931,6 +15942,8 @@ function render(){
     else if(view.type==='rec')c.innerHTML=recHTML(view.e,view.id);
     else c.innerHTML=listHTML(view.e);
   }catch(err){
+    if(/no longer a child|removeChild|not a child/i.test(String(err&&err.message))&&!(window._rrN>2)){ // خطای گذرای DOM — بی‌صدا دوباره رسم کن
+      window._rrN=(window._rrN||0)+1;_reRender=true;setTimeout(()=>{window._rrN=0;},1500);return;}
     c.innerHTML=`<div class="sec" style="text-align:center;padding:26px">
       <h3 style="justify-content:center">⚠️ خطایی در نمایش این صفحه رخ داد</h3>
       <p style="font-size:12px;color:var(--tx2);margin:10px 0" dir="ltr">${esc(err&&err.message)}</p>
