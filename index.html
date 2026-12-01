@@ -454,11 +454,11 @@ details[data-srsec] > summary:hover{background:var(--bg3,rgba(0,0,0,.06));border
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.63</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.64</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.63</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.64</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -5056,7 +5056,7 @@ function cpStats(){ // خرید/فروش هر کالا (مستقل از کسب�
   return {buy,sell,sellInv};
 }
 function cpPlan(){
-  const S=cpStats();const all=cpAllProds();
+  const S=cpStats();const _bz=gBiz();const all=cpAllProds().filter(p=>{if(!_bz)return true;const b=relIds(p,'biz');return !b.length||b.includes(_bz);});
   const temps=all.filter(cpIsTemp).map(p=>{
     const code=cpCodeOf(p);const cands=cpFindByCode(code,p.id);
     return {p,code,buy:S.buy[p.id]||0,sell:S.sell[p.id]||0,cands,auto:cands.length===1?cands[0]:null};
@@ -5188,6 +5188,48 @@ function cpOptions(cands,sell){ // فهرست کالاهای اصلی برای �
     +(hungry.length?`<optgroup label="⚠️ فروش دارند ولی هیچ خریدی ندارند">${hungry.map(p=>`<option value="${p.id}">${lab(p)} — فروش ${(S.sell[p.id]||0).toLocaleString('fa-IR')}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="همهٔ کالاها">${rest.map(p=>`<option value="${p.id}">${lab(p)}</option>`).join('')}</optgroup>`;
 }
+/* ═══ 🏢 v3.64 — رکوردهای بدون کسب‌وکار: این‌ها «مشترک» حساب می‌شوند و در همهٔ کسب‌وکارها دیده می‌شوند.
+   این صفحه تعدادشان را نشان می‌دهد و یک‌جا به کسب‌وکار درست وصلشان می‌کند. ═══ */
+function bizFixScan(){
+  const out=[];
+  Object.keys(E).forEach(e=>{if(CTX_SKIP[e])return;const bk=_ctxFields(e).b;if(!bk)return;out.push({e,bk,n:0,tot:0});});
+  const idx={};out.forEach(x=>idx[x.e]=x);
+  for(const id in recs){const r=recs[id];if(!r||r.del||!r.d)continue;const x=idx[r.e];if(!x)continue;x.tot++;
+    const v=r.d[x.bk];if(!(Array.isArray(v)?v.length:v))x.n++;}
+  return out.filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
+}
+function bizfixHTML(){
+  if(!isAdmin())return '<div class="empty">این بخش فقط برای ادمین است</div>';
+  const bl=bizAll();const F=n=>(+n||0).toLocaleString('fa-IR');
+  const sel=view.bfBiz&&recs[view.bfBiz]?view.bfBiz:(gBiz()||(bl[0]&&bl[0].id)||'');
+  const L=bizFixScan();const tot=L.reduce((a,x)=>a+x.n,0);
+  let h=`<div class="sec"><h3>🏢 رکوردهای بدون کسب‌وکار</h3>
+    <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">هر رکوردی که کسب‌وکارش خالی باشد «مشترک» حساب می‌شود و با عوض‌کردن کسب‌وکار فعال، <b>در همهٔ کسب‌وکارها دیده می‌شود</b>. اینجا می‌توانی آن‌ها را یک‌جا به کسب‌وکار درست وصل کنی. فقط رکوردهایی که کسب‌وکارشان خالی است تغییر می‌کنند؛ بقیه دست نمی‌خورند.<br>⚠️ قبل از انتساب گروهی، از «پشتیبان‌گیری و بازیابی» یک پشتیبان بگیر.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><span style="font-size:12px">وصل شوند به:</span>
+      <select onchange="view.bfBiz=this.value;render()" style="max-width:240px">${bl.map(b=>`<option value="${b.id}" ${b.id===sel?'selected':''}>${esc(b.d.title||'')}</option>`).join('')}</select>
+      ${tot&&sel?`<button class="btn sm" onclick="bizFixRun('*')">🏢 انتساب همهٔ ${F(tot)} رکورد</button>`:''}</div></div>`;
+  if(!L.length)return h+'<div class="empty">✅ هیچ رکوردی بدون کسب‌وکار نیست</div>';
+  h+=`<div class="sec"><div class="tblwrap"><table style="font-size:12.5px"><thead><tr><th style="text-align:right">بخش</th><th>بدون کسب‌وکار</th><th>کل</th><th></th></tr></thead><tbody>
+    ${L.map(x=>`<tr><td style="text-align:right">${esc((E[x.e].ic||'')+' '+(E[x.e].n||x.e))}</td><td style="font-weight:700;color:var(--bad)">${F(x.n)}</td><td>${F(x.tot)}</td>
+      <td>${sel?`<button class="btn gh sm" onclick="bizFixRun('${x.e}')">انتساب</button>`:''}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+  return h;
+}
+function bizFixRun(ent){
+  if(!isAdmin())return;
+  const bl=bizAll();const sel=view.bfBiz&&recs[view.bfBiz]?view.bfBiz:(gBiz()||(bl[0]&&bl[0].id)||'');
+  if(!sel||!recs[sel]){alert('کسب‌وکار مقصد را انتخاب کن');return;}
+  const L=bizFixScan().filter(x=>ent==='*'||x.e===ent);const n=L.reduce((a,x)=>a+x.n,0);if(!n)return;
+  if(!confirm(n.toLocaleString('fa-IR')+' رکوردِ بدون کسب‌وکار به «'+(recs[sel].d.title||'')+'» وصل شود؟\n\nاین کار گروهی است؛ اگر پشتیبان نگرفته‌ای اول پشتیبان بگیر.'))return;
+  const idx={};L.forEach(x=>idx[x.e]=x.bk);const NOW=Date.now();let c=0;
+  for(const id in recs){const r=recs[id];if(!r||r.del||!r.d)continue;const bk=idx[r.e];if(!bk)continue;
+    const v=r.d[bk];if(Array.isArray(v)?v.length:v)continue;
+    r.d[bk]=[sel];r.u=NOW;queue.push(r.id);c++;}
+  try{_bizInferCache={};}catch(e){}
+  invalidateByE();saveLocal();saveQ();flush();render();
+  alert('✅ '+c.toLocaleString('fa-IR')+' رکورد به «'+(recs[sel].d.title||'')+'» وصل شد.');
+}
+window.bizfixHTML=bizfixHTML;window.bizFixRun=bizFixRun;
 function costchkHTML(){
   if(!canSeeCost())return '<div class="empty">این بخش فقط برای ادمین و دسترسی «گزارش سود و زیان» است</div>';
   const P=cpPlan();const F=n=>(+n||0).toLocaleString('fa-IR');
@@ -14600,7 +14642,8 @@ function nav(){
     <div class="nav-i ${view.type==='schema'?'on':''}" onclick="go('schema')">🧩 فیلدها و بخش‌ها</div>
     <div class="nav-i ${view.type==='backupdash'?'on':''}" onclick="go('backupdash')">💾 پشتیبان‌گیری و بازیابی</div>
     <div class="nav-i ${view.type==='docno'?'on':''}" onclick="go('docno')">🔢 بررسی شمارهٔ اسناد</div>
-    <div class="nav-i ${view.type==='invhealth'?'on':''}" onclick="go('invhealth')">🩺 سلامت فاکتورها</div>`;
+    <div class="nav-i ${view.type==='invhealth'?'on':''}" onclick="go('invhealth')">🩺 سلامت فاکتورها</div>
+    <div class="nav-i ${view.type==='bizfix'?'on':''}" onclick="go('bizfix')">🏢 رکوردهای بدون کسب‌وکار</div>`;
     else if(!isPending())sys+=`<div class="nav-i ${view.type==='backupdash'?'on':''}" onclick="go('backupdash')">🚨 حالت بحران (تغییرات من)</div>`;
     if(!isPending()&&canView('basedash'))sys+=`<div class="nav-i ${view.type==='basedash'?'on':''}" onclick="go('basedash')">🧰 اطلاعات پایه</div>`;
     if(!isPending()&&canView('impcenter'))sys+=`<div class="nav-i ${view.type==='impcenter'?'on':''}" onclick="go('impcenter')">📥 مرکز ورود اکسل</div>`;
@@ -14736,6 +14779,7 @@ function render(){
     view.type==='syncfix'?'⛔ اسناد ارسال‌نشده به سرور':
     view.type==='diag'?'🩺 بررسی اتصال و سینک':
     view.type==='costchk'?'🧮 کنترل بهای تمام‌شده':
+    view.type==='bizfix'?'🏢 رکوردهای بدون کسب‌وکار':
     view.type==='invhealth'?'🩺 سلامت فاکتورها':
     view.type==='docno'?'🔢 بررسی و اصلاح شمارهٔ اسناد':
     view.type==='backupdash'?'💾 پشتیبان‌گیری و بازیابی':
@@ -14854,6 +14898,7 @@ function render(){
     else if(view.type==='aligndash')c.innerHTML=aligndashHTML();
     else if(view.type==='docno')c.innerHTML=isAdmin()?docnoHTML():'<div class="empty">این بخش فقط برای ادمین است</div>';
     else if(view.type==='invhealth')c.innerHTML=isAdmin()?invhealthHTML():'<div class="empty">این بخش فقط برای ادمین است</div>';
+    else if(view.type==='bizfix'){try{c.innerHTML=bizfixHTML();}catch(_e){c.innerHTML='<div class="sec" style="color:var(--bad)">⚠️ '+esc(String(_e&&_e.message||_e))+'</div>';}}
     else if(view.type==='taskboard'){c.innerHTML=taskboardHTML();try{setTimeout(tbInit,0);}catch(_e){}}
     else if(view.type==='taskarch')c.innerHTML=taskarchHTML();
     else if(view.type==='syncfix')c.innerHTML=syncfixHTML();
@@ -18547,7 +18592,7 @@ function listHTML(e){
   if(gBiz()&&e!=='business'){const bf=def.f.find(f=>f.t===REL&&f.r==='business');
     if(bf){const nb=rows.filter(r=>!relIds(r,bf.k).length).length;
       rows=rows.filter(r=>{const ids=relIds(r,bf.k);return !ids.length||ids.includes(gBiz());});
-      _bizHint=`<div style="font-size:11px;color:var(--tx2);margin-bottom:6px">🏢 فیلتر کسب‌وکار فعال: «${esc(nameOf(gBiz()))}»${nb?` │ ${nb.toLocaleString('fa-IR')} رکورد بدون کسب‌وکار هم نمایش داده می‌شود`:''} — <span style="color:var(--ac);cursor:pointer" onclick="setGBiz('')">نمایش همه</span></div>`;}}
+      _bizHint=`<div style="font-size:11px;color:var(--tx2);margin-bottom:6px">🏢 فیلتر کسب‌وکار فعال: «${esc(nameOf(gBiz()))}»${nb?` │ ${nb.toLocaleString('fa-IR')} رکورد بدون کسب‌وکار هم نمایش داده می‌شود${isAdmin()?` (<span style="color:var(--ac);cursor:pointer" onclick="go('bizfix')">تعیین کسب‌وکارشان</span>)`:''}`:''} — <span style="color:var(--ac);cursor:pointer" onclick="setGBiz('')">نمایش همه</span></div>`;}}
   // 🏗️ فیلتر پروژه فعال EPCF
   if(gPrj()){const pf=def.f.find(f=>f.t===REL&&f.r==='eproject');if(pf)rows=rows.filter(r=>relIds(r,pf.k).includes(gPrj()));}
   // 🧾/📝 تفکیک فاکتور فروش از پیش‌فاکتور (دو گزارش جدا در منو)
