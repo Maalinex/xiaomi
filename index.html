@@ -576,7 +576,8 @@ svg text{fill:var(--tx2)}
 .vin #content .sec,.vin #content .card,.vin #content .tblwrap{animation:up .32s var(--e-out) both}
 #ovl.show{animation:xfade .18s ease both}
 #ovl.show #modal{animation:xpop .26s var(--e-out) both}
-#imp.show{animation:xpop .26s var(--e-out) both}
+@keyframes xpopc{from{opacity:0;transform:translateX(-50%) translateY(14px) scale(.975)}to{opacity:1;transform:translateX(-50%)}}
+#imp.show{animation:xpopc .26s var(--e-out) both}
 .ocmodal{animation:xpop .26s var(--e-out) both}
 #side{transition:margin .28s var(--e-out)}
 .navg+div,.navsub{transition:opacity .2s ease}
@@ -760,11 +761,11 @@ document.addEventListener('DOMContentLoaded',function(){iconizeAll();
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.77</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.79</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.77</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.79</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2516,7 +2517,7 @@ async function bridgeTest(){
 /* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
    ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
    خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
-const APP_VER=377;
+const APP_VER=379;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -5700,7 +5701,8 @@ function ssiBuild(arr){
   const same=(a,g)=>(g.cust&&a.cc===g.cust)||(g.cn&&a.cn===g.cn);
   const passes=[(a,g)=>Math.abs(a.day-g.day)<=3&&same(a,g)&&amtOK(a,g),(a,g)=>Math.abs(a.day-g.day)<=3&&same(a,g)&&a.sig===g.sig,
     (a,g)=>Math.abs(a.day-g.day)<=3&&a.sig===g.sig&&amtOK(a,g),(a,g)=>Math.abs(a.day-g.day)<=10&&same(a,g)&&amtOK(a,g),
-    (a,g)=>Math.abs(a.day-g.day)<=10&&a.sig===g.sig&&amtOK(a,g),(a,g)=>same(a,g)&&a.sig===g.sig&&Math.abs(a.day-g.day)<=30];
+    (a,g)=>Math.abs(a.day-g.day)<=10&&a.sig===g.sig&&amtOK(a,g),(a,g)=>same(a,g)&&a.sig===g.sig&&Math.abs(a.day-g.day)<=30,
+    (a,g)=>!!a.v.d.webkey&&a.sig===g.sig&&Math.abs(a.day-g.day)<=15,(a,g)=>!!a.v.d.webkey&&amtOK(a,g)&&Math.abs(a.day-g.day)<=15,(a,g)=>!!a.v.d.webkey&&same(a,g)&&Math.abs(a.day-g.day)<=15]; // 🌐 فاکتورِ سفارش سایت: همان کالا و تعداد در ±۱۵ روز
   if(app.length)passes.forEach(f=>{groups.forEach(g=>{if(g.state!=='new')return;
     for(const a of app){if(used.has(a.v.id))continue;if(f(a,g)){used.add(a.v.id);g.state='link';g.link=a.v.id;return;}}});});
   const newProds=new Set();
@@ -5815,6 +5817,175 @@ function ssiCommit(){
   alert('✅ ورود فروش سپیدار انجام شد:\n🧾 '+nNew.toLocaleString('fa-IR')+' فاکتور فروش جدید\n🔗 '+nLink.toLocaleString('fa-IR')+' فاکتورِ موجود به سپیدار وصل شد'+(S.gap.length?'\n⚠️ '+S.gap.length.toLocaleString('fa-IR')+' فاکتورِ برنامه معادلی در سپیدار ندارد — «🩺 سلامت داده» را ببین':''));
 }
 window.ssiCommit=ssiCommit;
+/* 🌐 ورود سفارش‌های سایت (خروجی اکسل فروشگاه اینترنتی) — v3.78 */
+let wsiState=null;
+const WSI_COLS={num:h=>/شماره\s*سفارش/.test(h),items:h=>/نام\s*کالا/.test(h),feat:h=>/^ویژگی/.test(h),total:h=>/(قیمت|مبلغ)\s*کل/.test(h),ost:h=>/وضعیت\s*سفارش/.test(h),pst:h=>/وضعیت\s*پرداخت/.test(h),pm:h=>/روش\s*پرداخت/.test(h),cname:h=>/نام\s*مشتری/.test(h),mob:h=>/شماره\s*تماس|موبایل/.test(h),city:h=>/شهر/.test(h),addr:h=>/آدرس/.test(h),date:h=>/تاریخ/.test(h)};
+function wsiTxt(x){return faNum(String(x==null?'':x)).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/‌/g,' ').replace(/\s+/g,' ').trim();}
+function wsiKey(t){return wsiTxt(t).toLowerCase();}
+function wsiTok(t){t=wsiKey(t);const i=t.lastIndexOf('مدل ');if(i>=0)t=t.slice(i+4);const a=(t.match(/[a-z0-9]+/g)||[]).map(x=>x.replace(/o/g,'0'));return a.length>=2||(a[0]||'').length>=6?[...new Set(a)].sort().join(' '):'';}
+function wsiNum(x){const n=parseFloat(faNum(String(x==null?'':x)).replace(/[^\d.\-]/g,''));return isNaN(n)?0:n;}
+function wsiMob(x){const d=faNum(String(x==null?'':x)).replace(/\D/g,'');return d.length>=10?d.slice(-10):'';}
+function wsiDate(x){const s=faNum(String(x==null?'':x));const m=s.match(/(\d{4})[\/\-.](\d{1,2})[\/\-.](\d{1,2})/);if(!m)return '';
+  if(+m[1]>1700)return m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0');
+  return String(parseJDate(m[1]+'/'+m[2]+'/'+m[3])||'').slice(0,10);}
+function wsiOptLoad(){let o={};try{o=JSON.parse(localStorage.getItem('xr_wsi')||'{}')||{};}catch(e){}
+  return {jdate:iso2jstr(today()),unit:o.unit==='rial'?'rial':'toman',official:o.official==='غیررسمی'?'غیررسمی':'رسمی',ctype:INV_TYPES.includes(o.ctype)?o.ctype:'عادی',payterm:o.payterm||'نقد',seller:o.seller&&recs[o.seller]&&!recs[o.seller].del?o.seller:'__site',wh:o.wh&&recs[o.wh]&&!recs[o.wh].del?o.wh:''};}
+function wsiBuild(arr){
+  let H=null;
+  for(let r=0;r<Math.min(arr.length,10)&&!H;r++){const hs=(arr[r]||[]).map(wsiTxt);const map={};
+    Object.keys(WSI_COLS).forEach(k=>{const i=hs.findIndex(h=>h&&WSI_COLS[k](h));if(i>=0)map[k]=i;});
+    if(map.num!=null&&map.items!=null)H={row:r,map};}
+  if(!H)return {err:'سربرگ خروجی سفارش‌های سایت پیدا نشد. ستون‌های لازم: «شماره سفارش» و «نام کالا و تعداد».'};
+  const M=H.map,g=(row,k)=>M[k]==null?'':row[M[k]];const by={},orders=[];
+  for(let r=H.row+1;r<arr.length;r++){const row=arr[r]||[];const num=wsiTxt(g(row,'num'));if(!num)continue;
+    let o=by[num];
+    if(!o){o=by[num]={num,key:'siteord:'+num,items:[],feat:wsiTxt(g(row,'feat')),total:0,ost:wsiTxt(g(row,'ost')),pst:wsiTxt(g(row,'pst')),pm:wsiTxt(g(row,'pm')),cname:wsiTxt(g(row,'cname')),mob:wsiMob(g(row,'mob')),mobRaw:wsiTxt(g(row,'mob')),city:wsiTxt(g(row,'city')),addr:wsiTxt(g(row,'addr')),iso:wsiDate(g(row,'date'))};orders.push(o);}
+    o.total+=wsiNum(g(row,'total'));
+    const cell=wsiTxt(g(row,'items'));const re=/(.+?)\s*تعداد\s*:\s*([\d,٬.]+)\s*قیمت\s*:\s*([\d,٬.]+)/g;let m;
+    while((m=re.exec(cell))){const name=m[1].replace(/^[\s,،;؛|\-–]+/,'').trim();const qty=wsiNum(m[2]),price=wsiNum(m[3]);if(name&&qty>0)o.items.push({name,k:wsiKey(name),qty,price});}
+    if(!o.items.length&&cell)o.bad=cell;}
+  if(!orders.length)return {err:'هیچ سفارشی در فایل پیدا نشد.'};
+  return {orders,hasDate:M.date!=null};
+}
+function wsiIndex(){
+  const pk={},pt={};byE('product').forEach(p=>{const add=(m,k)=>{if(k)(m[k]||(m[k]=[])).includes(p.id)||m[k].push(p.id);};
+    add(pk,wsiKey(p.d.title));(Array.isArray(p.d.webnames)?p.d.webnames:[]).forEach(n=>add(pk,wsiKey(n)));add(pt,wsiTok(p.d.title));});
+  const cm={};byE('customer').forEach(c=>{[c.d.mobile,c.d.phone,c.d.tel].forEach(x=>{const k=wsiMob(x);if(k&&!cm[k])cm[k]=c.id;});});
+  const done={};for(const id in recs){const v=recs[id];if(v&&!v.del&&v.e==='invoice'&&v.d&&v.d.webkey&&v.d.status!=='باطل')done[v.d.webkey]=id;}
+  // 🔗 فاکتورهای موجودِ برنامه (مثلاً واردشده از سپیدار) که هنوز به سفارش سایت وصل نشده‌اند — تا یک فروش دو بار ثبت نشود
+  const app=[];const dayN=iso=>Math.round(new Date(iso+'T00:00:00Z').getTime()/864e5);
+  byE('invoice').forEach(v=>{if(v.d.webkey||v.d.kind==='پیش‌فاکتور'||v.d.status==='باطل'||v.d.status==='پیش‌نویس')return;
+    const iso=String(ds(v.d.date)||'').slice(0,10);if(!iso)return;let c={total:0,base:0,sub:0};try{c=invCalc(v);}catch(e){}
+    const cid=(v.d.customer&&v.d.customer[0])||'';const cu=recs[cid];
+    app.push({v,day:dayN(iso),cid,cn:cu&&cu.d?wsiKey(cu.d.title):'',mob:cu&&cu.d?wsiMob(cu.d.mobile):'',amt:[c.total,c.base,c.sub],
+      sig:invLinesOf(v.id).map(l=>((l.d.product&&l.d.product[0])||'')+':'+(+l.d.qty||0)).sort().join('|')});});
+  return {pk,pt,cm,done,app,dayN};
+}
+function wsiEval(){
+  const S=wsiState;if(!S)return;const X=S.X||(S.X=wsiIndex());const O=S.opt;const mul=O.unit==='toman'?10:1;
+  const optIso=String(parseJDate(O.jdate)||'').slice(0,10);
+  S.orders.forEach(o=>{
+    o.dIso=o.iso||optIso;o.cid=o.mob&&X.cm[o.mob]||'';o.digi=/دیجی/.test(o.pm);
+    o.items.forEach(it=>{it.how='';it.pid='';const pm=S.pmap[it.k];
+      if(pm&&recs[pm]&&!recs[pm].del){it.pid=pm;it.how='pick';return;}
+      const a=X.pk[it.k];if(a&&a.length){it.pid=a[0];it.how='exact';return;}
+      const b=X.pt[wsiTok(it.name)];if(b&&b.length===1){it.pid=b[0];it.how='near';}});
+    o.goods=o.items.reduce((a,it)=>a+it.qty*it.price*mul,0);
+    const ex=Math.round(o.total*mul-o.goods);o.ship=0;o.disc=0;o.ign=0;
+    if(o.total>0&&ex){if(o.digi)o.ign=ex;else if(ex>0)o.ship=ex;else o.disc=-ex;}
+    o.sum=o.goods+o.ship-o.disc;
+    o.state=X.done[o.key]?'dup':(!/پرداخت شده/.test(o.pst)||/لغو|مرجوع|ناموفق|برگشت/.test(o.ost))?'skip':(!o.items.length)?'bad':(!o.dIso)?'nodate':isLocked(o.dIso)?'lock':o.items.some(it=>!it.pid)?'need':'new';o.link='';});
+  // 🔗 تطبیق با فاکتورهای موجود: همان کالا و تعداد + (همان مشتری یا همان مبلغ)
+  const used=new Set();const todo=S.orders.filter(o=>o.state==='new'&&!S.nolink[o.key]);
+  todo.forEach(o=>{o.day=X.dayN(o.dIso);o.cn=wsiKey(o.cname);o.sig=o.items.map(it=>it.pid+':'+it.qty).sort().join('|');});
+  const same=(a,o)=>(o.cid&&a.cid===o.cid)||(o.mob&&a.mob===o.mob)||(o.cn&&a.cn===o.cn);
+  const amtOK=(a,o)=>[o.goods,o.total*mul].some(t=>t>0&&a.amt.some(x=>Math.abs(x-t)<=Math.max(1000,t*0.005)));
+  const dd=(a,o)=>Math.abs(a.day-o.day);
+  [(a,o)=>a.sig===o.sig&&same(a,o)&&dd(a,o)<=30,(a,o)=>a.sig===o.sig&&amtOK(a,o)&&dd(a,o)<=10,(a,o)=>same(a,o)&&amtOK(a,o)&&dd(a,o)<=10].forEach(f=>{
+    todo.forEach(o=>{if(o.state!=='new')return;let best=null;
+      for(const a of X.app){if(used.has(a.v.id)||!f(a,o))continue;if(!best||dd(a,o)<dd(best,o))best=a;}
+      if(best){used.add(best.v.id);o.state='link';o.link=best.v.id;}});});
+}
+function wsiOpen(){
+  if(!can('c','invoice')){alert('سطح دسترسی شما اجازهٔ ثبت فاکتور فروش را نمی‌دهد');return;}
+  wsiState=null;const el=document.getElementById('imp');
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px">🌐 ورود سفارش‌های سایت</b>
+    <span style="flex:1"></span><span onclick="impClose()" style="cursor:pointer;color:var(--tx2)">✕</span></div>
+  <p style="font-size:12px;color:var(--tx2);line-height:2.1;margin:8px 0">همان فایل خروجی سفارش‌های سایت را <b>بدون تغییر</b> انتخاب کن. هر سفارشِ «پرداخت شده» یک فاکتور فروش می‌شود؛ مشتری با شمارهٔ موبایل و کالا با نام پیدا می‌شود.<br>
+  🔁 هر سفارش با «شماره سفارش» شناخته می‌شود و دوباره ثبت نمی‌شود — می‌توانی هر روز همان خروجی را بدهی.<br>🔗 اگر همان فروش از قبل در برنامه باشد (مثلاً از سپیدار وارد شده)، فاکتور جدید ساخته نمی‌شود و فقط به همان وصل می‌شود.</p>
+  <div style="padding:7px 10px;border-radius:8px;background:var(--bg3);font-size:12px;margin-bottom:8px">${gBiz()&&recs[gBiz()]?`🏢 همه در کسب‌وکار فعال ثبت می‌شوند: <b>${esc(recs[gBiz()].d.title)}</b>`:'⚠️ اول از باکس بالای منو «کسب‌وکار فعال» را انتخاب کن — بدون آن ثبت انجام نمی‌شود.'}</div>
+  <label class="btn sm" style="cursor:pointer">📂 انتخاب فایل سفارش‌های سایت<input type="file" accept=".xls,.xlsx,.csv" style="display:none" onchange="wsiFile(this)"></label>
+  <div id="wsi_prev" style="margin-top:8px"></div>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="wsi_go" onclick="wsiCommit()" disabled>ثبت نهایی</button><button class="btn gh" onclick="impClose()">بستن</button></div>`;
+  el.classList.add('show');
+}
+window.wsiOpen=wsiOpen;
+async function wsiFile(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;inp.value='';
+  const prev=document.getElementById('wsi_prev');prev.innerHTML='<div class="empty">در حال خواندن فایل…</div>';
+  let arr=null;
+  try{
+    if(/\.csv$/i.test(f.name))arr=csvParse(await f.text());
+    else{await loadXLSX();const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});
+      for(const nm of wb.SheetNames){const a=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:false,defval:''});if(!wsiBuild(a).err){arr=a;break;}if(!arr)arr=a;}}
+  }catch(e){prev.innerHTML='<div class="empty" style="color:var(--bad)">⚠️ فایل خوانده نشد: '+esc(String(e&&e.message||e))+'</div>';return;}
+  const res=wsiBuild(arr||[]);
+  if(res.err){prev.innerHTML='<div class="empty" style="color:var(--bad)">⚠️ '+esc(res.err)+'</div>';document.getElementById('wsi_go').disabled=true;return;}
+  wsiState=Object.assign(res,{fname:f.name,opt:wsiOptLoad(),pmap:{},nolink:{}});
+  const fm=faNum(f.name).match(/(1[34]\d\d)[_\-.](\d{1,2})[_\-.](\d{1,2})/);if(fm&&parseJDate(fm[1]+'/'+fm[2]+'/'+fm[3]))wsiState.opt.jdate=iso2jstr(String(parseJDate(fm[1]+'/'+fm[2]+'/'+fm[3])).slice(0,10)); // تاریخِ نام فایل، فقط به‌عنوان پیشنهاد
+  wsiRender();
+}
+window.wsiFile=wsiFile;
+window.wsiNoLink=function(i){const S=wsiState;if(!S)return;const o=S.orders[i];if(!o)return;if(S.nolink[o.key])delete S.nolink[o.key];else S.nolink[o.key]=1;wsiRender();};
+window.wsiSet=function(k,v){const S=wsiState;if(!S)return;S.opt[k]=v;wsiRender();};
+window.wsiPick=function(i,j,v){const S=wsiState;if(!S)return;const it=S.orders[i]&&S.orders[i].items[j];if(!it)return;const pid=cpResolve(v);if(pid)S.pmap[it.k]=pid;else delete S.pmap[it.k];wsiRender();};
+function wsiRender(){
+  const S=wsiState;if(!S)return;wsiEval();const O=S.opt;const F=n=>(+n||0).toLocaleString('fa-IR');
+  const cnt=st=>S.orders.filter(o=>o.state===st).length;
+  const hrs=byE('hr').filter(x=>!x.d._site),whs=byE('whouse');const lab=cpLabels();
+  const sel=(k,opts)=>`<select onchange="wsiSet('${k}',this.value)" style="font-size:12px;max-width:170px">${opts.map(o=>`<option value="${esc(o[0])}" ${O[k]===o[0]?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  const cell=(t,c)=>`<label style="display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:var(--tx2)">${t}${c}</label>`;
+  const dateOk=!!parseJDate(O.jdate);
+  const ST={link:['🔗 در برنامه هست','var(--ok)'],new:['🆕 ثبت می‌شود','var(--ok)'],dup:['⏭ قبلاً وارد شده','var(--tx2)'],skip:['🚫 پرداخت‌نشده/لغو','var(--tx2)'],need:['🔗 کالا را جفت کن','var(--bad)'],bad:['⚠️ قلم خوانده نشد','var(--bad)'],nodate:['📅 تاریخ را وارد کن','var(--bad)'],lock:['🔒 دورهٔ بسته','var(--warn)']};
+  let h=`${lab.html}<div class="sec"><b style="font-size:12.5px">⚙️ مشخصات فاکتورهایی که ساخته می‌شوند</b>
+    <div style="display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:8px;align-items:flex-end">
+    ${cell(S.hasDate?'📅 تاریخ (برای ردیف‌های بدون تاریخ)':'📅 تاریخ فاکتورها (فایل تاریخ ندارد)',`<input value="${esc(O.jdate)}" dir="ltr" placeholder="1405/09/10" onchange="wsiSet('jdate',this.value)" style="font-size:12px;width:120px;${dateOk?'':'border-color:var(--bad)'}">`)}
+    ${cell('💰 مبالغ فایل به',sel('unit',[['toman','تومان (×۱۰ به ریال)'],['rial','ریال']]))}
+    ${cell('🧾 رسمی / غیررسمی',sel('official',INV_TAX.map(x=>[x,x])))}
+    ${cell('🏷 نوع فروش',sel('ctype',INV_TYPES.map(x=>[x,x])))}
+    ${cell('💳 شرایط پرداخت',sel('payterm',[['نقد','نقد'],['چک','چک'],['چند مرحله‌ای','چند مرحله‌ای']]))}
+    ${cell('👤 فروشنده',sel('seller',[['__site','🌐 سایت'],...hrs.map(x=>[x.id,x.d.title||''])]))}
+    ${cell('🏬 انبار خروج کالا',sel('wh',[['','— (انتخاب نشده)'],...whs.map(x=>[x.id,x.d.title||''])]))}
+    </div>
+    <div style="font-size:11.5px;color:var(--tx2);margin-top:8px;line-height:2">کانال فروش: «آنلاین»؛ سفارش‌های «دیجی‌پی» با کانال «دیجی‌پی» ثبت می‌شوند و مابه‌التفاوت تسهیلات نادیده گرفته می‌شود (فاکتور = قیمت کالا). وضعیت همهٔ فاکتورها «تسویه شده» است.</div></div>
+  <div class="sec" style="font-size:12.5px;line-height:2.2">📄 <b>${esc(S.fname||'')}</b> — ${F(S.orders.length)} سفارش<br>
+    <span class="imp-ok">🆕 ${F(cnt('new'))} فاکتور جدید</span> │ 🔗 ${F(cnt('link'))} از قبل در برنامه هست (فقط وصل می‌شود، دوباره ثبت نمی‌شود) │ ⏭ ${F(cnt('dup'))} قبلاً وارد شده │ 🚫 ${F(cnt('skip'))} پرداخت‌نشده/لغوشده
+    ${cnt('need')?` │ <b style="color:var(--bad)">🔗 ${F(cnt('need'))} سفارش کالای ناشناخته دارد</b>`:''}${cnt('bad')?` │ <b style="color:var(--bad)">⚠️ ${F(cnt('bad'))} سفارش خوانده نشد</b>`:''}${cnt('lock')?` │ 🔒 ${F(cnt('lock'))} در دورهٔ بسته`:''}
+    <br>👥 ${F(S.orders.filter(o=>o.state==='new'&&!o.cid).length)} مشتری جدید ساخته می‌شود │ جمع فاکتورهای جدید: <b>${money(S.orders.filter(o=>o.state==='new').reduce((a,o)=>a+o.sum,0))}</b></div>
+  <div class="sec"><div class="tblwrap" style="max-height:340px;overflow:auto"><table style="font-size:12px"><thead><tr><th>سفارش</th><th>تاریخ</th><th style="text-align:right">مشتری</th><th style="text-align:right">کالای سایت ← کالای برنامه</th><th>مبلغ فاکتور</th><th>پرداخت</th><th>وضعیت</th></tr></thead><tbody>
+    ${S.orders.map((o,i)=>`<tr><td><b>${esc(o.num)}</b></td><td>${esc(o.dIso?iso2jstr(o.dIso):'—')}</td>
+      <td style="text-align:right">${esc(o.cname||'—')}<div style="font-size:11px;color:var(--tx2)" dir="ltr">${esc(o.mobRaw)}</div><div style="font-size:11px;color:${o.cid?'var(--ok)':'var(--warn)'}">${o.cid?'✓ '+esc(recs[o.cid].d.title||''):'＋ مشتری جدید'}</div></td>
+      <td style="text-align:right;min-width:260px;white-space:normal;word-break:break-word">${o.items.length?o.items.map((it,j)=>`<div style="margin-bottom:5px">${esc(it.name)} <span style="color:var(--tx2)">× ${F(it.qty)}</span>
+        ${it.pid&&it.how!=='pick'?`<div style="font-size:11px;color:${it.how==='near'?'var(--warn)':'var(--ok)'}">${it.how==='near'?'≈ تقریبی: ':'✓ '}${esc(recs[it.pid].d.title||'')}</div>`:''}
+        ${(!it.pid||it.how!=='exact')&&o.state!=='dup'&&o.state!=='skip'?`<input list="cp_dl" value="${it.how==='pick'?esc((window._cpById||{})[it.pid]||''):''}" placeholder="${it.pid?'اگر اشتباه است، کالای درست را انتخاب کن':'نام یا کد کالای برنامه را انتخاب کن'}" onchange="wsiPick(${i},${j},this.value)" style="width:100%;max-width:380px;font-size:12px;${it.pid?'':'border-color:var(--bad)'}">`:''}</div>`).join(''):`<span style="color:var(--bad)">${esc(o.bad||'—')}</span>`}</td>
+      <td>${money(o.sum)}${o.ship?`<div style="font-size:11px;color:var(--tx2)">شامل ${F(o.ship)} اضافات/ارسال</div>`:''}${o.disc?`<div style="font-size:11px;color:var(--tx2)">${F(o.disc)} تخفیف</div>`:''}${o.ign?`<div style="font-size:11px;color:var(--tx2)">${F(o.ign)} مابه‌التفاوت دیجی‌پی نادیده</div>`:''}</td>
+      <td style="font-size:11.5px">${esc(o.pm||'—')}</td><td style="color:${ST[o.state][1]};white-space:nowrap">${ST[o.state][0]}${o.state==='link'&&recs[o.link]?`<div style="font-size:11px;color:var(--tx2);white-space:normal;max-width:170px">${esc(recs[o.link].d.title||'')}</div><a href="javascript:void 0" onclick="wsiNoLink(${i})" style="font-size:11px">این نیست؛ جدا ثبت شود</a>`:''}${S.nolink[o.key]&&o.state==='new'?`<div><a href="javascript:void 0" onclick="wsiNoLink(${i})" style="font-size:11px">↩ تطبیق خودکار</a></div>`:''}</td></tr>`).join('')}
+    </tbody></table></div></div>`;
+  document.getElementById('wsi_prev').innerHTML=h;
+  document.getElementById('wsi_go').disabled=!(cnt('new')+cnt('link'));
+}
+function wsiCommit(){
+  const S=wsiState;if(!S)return;wsiEval();const O=S.opt;
+  const bz=gBiz()&&recs[gBiz()]?gBiz():'';
+  if(!bz){alert('اول از باکس بالای منو «کسب‌وکار فعال» را انتخاب کن');return;}
+  const todo=S.orders.filter(o=>o.state==='new'),links=S.orders.filter(o=>o.state==='link');if(!todo.length&&!links.length)return;
+  const rest=S.orders.filter(o=>['need','bad','nodate','lock'].includes(o.state)).length;
+  if(!confirm(todo.length.toLocaleString('fa-IR')+' فاکتور فروش جدید از سفارش‌های سایت در «'+(recs[bz].d.title||'')+'» ثبت و '+links.length.toLocaleString('fa-IR')+' سفارش به فاکتورِ موجود وصل شود؟'+(rest?'\n\n'+rest.toLocaleString('fa-IR')+' سفارش هنوز مشکل دارد و ثبت نمی‌شود (بعداً همین فایل را دوباره بده).':'')+'\n\nاین فاکتورها از انبار کم می‌شوند و در سود و زیان می‌آیند.'))return;
+  const NOW=Date.now(),me=myEmail(),mul=O.unit==='toman'?10:1,X=S.X;
+  const add=rec=>{rec.d._by=rec.d._by||me;recs[rec.id]=rec;queue.push(rec.id);return rec.id;};
+  let sid=O.seller;if(sid==='__site'||!recs[sid]||recs[sid].del){sid=siteSellerId(true);if(!queue.includes(sid))queue.push(sid);}
+  let n=0,nc=0;
+  todo.forEach(o=>{
+    let cid=o.mob&&X.cm[o.mob]||'';
+    if(!cid){cid=add({id:uid(),e:'customer',d:{title:o.cname||('مشتری سایت '+o.num),mobile:o.mobRaw,city:o.city,address:o.addr,biz:[bz],kind:'حقیقی',note:'ساخته‌شده از ورود سفارش‌های سایت'},u:NOW});if(o.mob)X.cm[o.mob]=cid;nc++;}
+    const jd=iso2jstr(o.dIso);
+    const iid=add({id:uid(),e:'invoice',d:{title:'سفارش سایت '+o.num+' — '+jd,kind:'فاکتور فروش',status:'تسویه شده',biz:[bz],customer:[cid],seller:[sid],
+      orgu:recs[sid]?relIds(recs[sid],'orgu'):[],wh:O.wh&&recs[O.wh]?[O.wh]:[],official:O.official,chan:o.digi?'دیجی‌پی':'آنلاین',ctype:O.ctype,payterm:O.payterm,
+      date:{s:o.dIso},disc:Math.round(o.disc),discpct:0,taxpct:0,ship:Math.round(o.ship),paid:Math.round(o.sum),
+      webkey:o.key,webno:o.num,webpay:o.pm,note:'ورود از سفارش‌های سایت — سفارش '+o.num+(o.pm?' │ '+o.pm:'')+(o.ost?' │ '+o.ost:'')+(o.feat?'\n'+o.feat:'')+(o.addr?'\n📍 '+(o.city?o.city+' — ':'')+o.addr:'')},u:NOW});
+    o.items.forEach(it=>{const p=recs[it.pid];
+      if(it.how!=='exact'&&p){const w=Array.isArray(p.d.webnames)?p.d.webnames:[];if(!w.includes(it.name)){p.d.webnames=[...w,it.name];p.u=NOW;queue.push(p.id);}} // دفعهٔ بعد همین نامِ سایت خودکار شناخته می‌شود
+      add({id:uid(),e:'invline',d:{title:(p&&p.d.title)||it.name,invoice:[iid],product:[it.pid],biz:[bz],qty:it.qty,price:Math.round(it.price*mul),ldisc:0},u:NOW});});
+    X.done[o.key]=iid;n++;});
+  let nl=0;links.forEach(o=>{const v=recs[o.link];if(!v||v.del||v.d.webkey)return;v.d.webkey=o.key;v.d.webno=o.num;v.d.webpay=o.pm;
+    const sl=Array.isArray(v.d.seller)?v.d.seller.filter(x=>recs[x]&&!recs[x].del):[];if(!sl.length)v.d.seller=[sid];
+    v.u=NOW;queue.push(v.id);X.done[o.key]=v.id;nl++;});
+  try{localStorage.setItem('xr_wsi',JSON.stringify({unit:O.unit,official:O.official,ctype:O.ctype,payterm:O.payterm,seller:O.seller,wh:O.wh}));}catch(e){}
+  try{_invLineIdx=null;}catch(e){}
+  invalidateByE();saveLocal();saveQ();flush();impClose();render();
+  alert('✅ ورود سفارش‌های سایت انجام شد:\n🧾 '+n.toLocaleString('fa-IR')+' فاکتور فروش جدید\n🔗 '+nl.toLocaleString('fa-IR')+' سفارش به فاکتورِ موجود وصل شد\n👥 '+nc.toLocaleString('fa-IR')+' مشتری جدید'+(rest?'\n⚠️ '+rest.toLocaleString('fa-IR')+' سفارش ثبت نشد':''));
+}
+window.wsiCommit=wsiCommit;
 /* فاکتورهای برنامه که در بازهٔ ورود سپیدار معادلی ندارند */
 function sepGapList(){
   const sp=recs[MO]&&recs[MO].d&&recs[MO].d._sepSale;if(!sp||!sp.d0)return [];
@@ -6131,7 +6302,7 @@ function costchkHTML(){
   if(!canSeeCost())return '<div class="empty">این بخش فقط برای ادمین و دسترسی «گزارش سود و زیان» است</div>';
   const P=cpPlan();const F=n=>(+n||0).toLocaleString('fa-IR');
   const autoN=P.temps.filter(x=>x.auto).length;
-  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button><button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
+  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button><button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button><button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
     <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">بهای هر فروش از رسیدِ خریدِ <b>همان کالا</b> می‌آید. اگر رسید انبار روی یک کالا و فاکتور فروش روی کالای دیگری نشسته باشد، فروش «بی‌بها» می‌شود و سود غلط درمی‌آید. این صفحه همهٔ این موارد را پیدا می‌کند و با یک کلیک درستشان می‌کند.</p>
     <div class="comp">
       <div class="chip">🧩 کالای موقت از ورود رسید: <b style="color:${P.temps.length?'var(--bad)':'var(--ok)'}">${F(P.temps.length)}</b></div>
@@ -6652,7 +6823,7 @@ function impcenterHTML(){
     <label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-bottom:6px"><input type="checkbox" id="sepMaster" checked style="width:16px;height:16px">به‌روزرسانی اطلاعات پایه از فایل‌های «طرف حساب» و «الگوی کالا» (مشتری/تأمین‌کننده/کالا — سند مالی نیستند)</label>
     <div id="sepPrev"></div></div>`;
   if(can('c','purchinv'))h+=`<div class="sec" style="border-inline-start:3px solid var(--ok)"><h3>🧾 ورود فاکتور خرید از اکسل سپیدار (رسید انبار)
-    <span style="flex:1"></span><button class="btn gh sm" onclick="go('costchk')">🧮 کنترل بهای تمام‌شده</button><button class="btn sm" onclick="spiOpen()">📂 شروع ورود</button><button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button></h3>
+    <span style="flex:1"></span><button class="btn gh sm" onclick="go('costchk')">🧮 کنترل بهای تمام‌شده</button><button class="btn sm" onclick="spiOpen()">📂 شروع ورود</button><button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button><button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button></h3>
     <p style="font-size:12px;color:var(--tx2);line-height:2">خروجی اکسل «رسید انبار» سپیدار را <b>همان‌طور که هست</b> بارگذاری کن. هر رسیدِ خرید یک فاکتور خرید می‌شود: تامین‌کننده، انبار، کالا و قیمت سر جای خودشان می‌نشینند و کرایه حمل جدا و به‌نام حمل‌کننده ثبت می‌شود. رسیدی که قبلاً وارد شده، با بارگذاری دوباره تکرار نمی‌شود.</p></div>`;
   if(isAdmin())h+=`<div class="sec" style="border-inline-start:3px solid var(--warn)"><h3>📦 ورود گردش انبار (رسید انبار سپیدار — قالب قدیمی CSV)
     <span style="flex:1"></span><button class="btn gh sm" onclick="whImpFixDupes()" title="کالاهای تکراری که ایمپورت قبلی ساخته را به کالاهای اصلی ادغام می‌کند">🧹 اصلاح کالاهای تکراری</button><button class="btn gh sm" onclick="whImpFixSups()" title="تأمین‌کننده‌های جایگزین ایمپورت را با کد سپیدار به تأمین‌کننده‌های اصلی ادغام و فاکتورها را وصل می‌کند">🏭 اصلاح تأمین‌کننده‌ها</button><button class="btn sm" onclick="whImpOpen()">📂 شروع ورود</button></h3>
