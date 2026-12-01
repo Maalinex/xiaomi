@@ -454,11 +454,11 @@ details[data-srsec] > summary:hover{background:var(--bg3,rgba(0,0,0,.06));border
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.69</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.70</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.69</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.70</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -5260,6 +5260,216 @@ function cpOptions(cands,sell){ // فهرست کالاهای اصلی برای �
     +(hungry.length?`<optgroup label="⚠️ فروش دارند ولی هیچ خریدی ندارند">${hungry.map(p=>`<option value="${p.id}">${lab(p)} — فروش ${(S.sell[p.id]||0).toLocaleString('fa-IR')}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="همهٔ کالاها">${rest.map(p=>`<option value="${p.id}">${lab(p)}</option>`).join('')}</optgroup>`;
 }
+/* ═══ 🧾 v3.70 — ورود «فاکتور فروش» از اکسل خام سپیدار (ریز اقلام) ═══
+   هر فاکتور سپیدار = یک فاکتور فروش با کلید یکتا «شماره + سال» ⇒ بارگذاری دوباره تکراری نمی‌سازد.
+   فاکتوری که از قبل در برنامه ثبت شده (همان مشتری/اقلام/مبلغ در همان روزها) دوباره ساخته نمی‌شود؛ فقط به شمارهٔ سپیدار «وصل» می‌شود. */
+const SSI_COLS={
+  num:h=>h==='فاکتور شماره'||(/شماره/.test(h)&&/فاکتور/.test(h)&&!/قلم/.test(h)),
+  date:h=>/فاکتور تاریخ/.test(h)&&!/قلم/.test(h),
+  cust:h=>h.includes('کد مشتری'),
+  cname:h=>h.includes('نام مشتری'),
+  stype:h=>h.includes('نوع فروش'),
+  prod:h=>h==='قلم فاکتور کد'||h==='قلم فاکتور کد کالا',
+  wh:h=>h.includes('کد انبار'),
+  qty:h=>h.includes('واحد اصلی'),
+  fee:h=>/ فی$/.test(h),
+  total:h=>/ کل$/.test(h),
+  tax:h=>/ مالیات$/.test(h),
+  toll:h=>/ عوارض$/.test(h),
+  add:h=>/ اضافات$/.test(h),
+  cdisc:h=>h.includes('تخفیف مشتری'),
+  pdisc:h=>h.includes('تخفیف مبلغی')
+};
+const SSI_REQ=['num','date','cust','prod','qty','fee'];
+let ssiState=null;
+function ssiHeader(arr){
+  for(let r=0;r<Math.min(arr.length,15);r++){
+    const hs=(arr[r]||[]).map(x=>sepNorm(x));const map={};
+    Object.keys(SSI_COLS).forEach(k=>{const i=hs.findIndex(h=>h&&SSI_COLS[k](h));if(i>=0)map[k]=i;});
+    if(SSI_REQ.every(k=>map[k]!=null))return {row:r,map};
+  }
+  return null;
+}
+function ssiTypeCfg(){return (recs[MO]&&!recs[MO].del&&recs[MO].d&&recs[MO].d._sepTypes)||{};}
+function ssiBuild(arr){
+  const H=ssiHeader(arr||[]);
+  if(!H)return {err:'سربرگ ستون‌های فاکتور فروش سپیدار پیدا نشد. ستون‌های لازم: فاکتور شماره، فاکتور تاریخ، کد مشتری، قلم فاکتور کد، واحد اصلی، فی.'};
+  const m=H.map,X=spiIdx();const G={},order=[],skipped=[];
+  for(let r=H.row+1;r<arr.length;r++){const row=arr[r]||[];
+    if(!row.some(c=>String(c==null?'':c).trim()!==''))continue;
+    const num=spiCode(row[m.num]).replace(/\D/g,''),prod=spiCode(row[m.prod]).toUpperCase(),qty=spiN(row[m.qty]),iso=(sepDate(row[m.date])||'').slice(0,10);
+    if(!num||!prod||!(qty>0)||!iso){if(num||qty>0)skipped.push({n:r+1,why:!num?'شماره ندارد':!prod?'کد کالا ندارد':!(qty>0)?'تعداد نامعتبر':'تاریخ نامعتبر'});continue;}
+    const key='sepinv:'+num+':'+faNum(iso2jstr(iso).slice(0,4));
+    let g=G[key];
+    if(!g){g=G[key]={key,num,iso,cust:spiCode(row[m.cust]),cname:m.cname!=null?String(row[m.cname]||'').trim():'',stype:m.stype!=null?spiCode(row[m.stype]):'',wh:'',lines:[],goods:0,ship:0,tax:0,disc:0};order.push(key);}
+    const fee=spiN(row[m.fee]),disc=(m.cdisc!=null?spiN(row[m.cdisc]):0)+(m.pdisc!=null?spiN(row[m.pdisc]):0),add=m.add!=null?spiN(row[m.add]):0,tax=(m.tax!=null?spiN(row[m.tax]):0)+(m.toll!=null?spiN(row[m.toll]):0);
+    if(!g.wh&&m.wh!=null)g.wh=spiCode(row[m.wh]);
+    g.lines.push({prod,qty,fee,disc});g.goods+=qty*fee;g.disc+=disc;g.ship+=add;g.tax+=tax;
+  }
+  const groups=order.map(k=>G[k]);groups.forEach(g=>{g.total=Math.max(0,g.goods-g.disc)+g.tax+g.ship;});
+  // ── نمایه‌ها
+  const bz=gBiz();
+  const custByCode={},custByName={};
+  for(const id in recs){const c=recs[id];if(!c||c.del||c.e!=='customer'||!c.d)continue;
+    if(bz&&Array.isArray(c.d.biz)&&c.d.biz.length&&!c.d.biz.includes(bz))continue;
+    const k=faNum(String(c.d.code||'')).trim();if(k&&!custByCode[k])custByCode[k]=id;
+    const n=sepNorm(c.d.title);if(n)(custByName[n]||(custByName[n]=[])).push(id);}
+  const bykey={},app=[];const dayN=iso=>Math.round(new Date(iso+'T00:00:00Z').getTime()/864e5);
+  for(const id in recs){const v=recs[id];if(!v||v.del||v.e!=='invoice'||!v.d)continue;
+    if(v.d.sepkey){bykey[v.d.sepkey]=v;continue;}
+    if(v.d.kind==='پیش‌فاکتور'||v.d.status==='باطل'||v.d.status==='پیش‌نویس')continue;
+    if(bz&&!(Array.isArray(v.d.biz)&&v.d.biz.includes(bz)))continue;
+    const iso=String(ds(v.d.date)||'').slice(0,10);if(!iso)continue;
+    let c={total:0,base:0,sub:0};try{c=invCalc(v);}catch(e){}
+    const cid=(v.d.customer&&v.d.customer[0])||'';const cu=recs[cid];
+    app.push({v,day:dayN(iso),cid,cc:cu?faNum(String(cu.d.code||'')).trim():'',cn:cu?sepNorm(cu.d.title):'',amt:[c.total,c.base,c.sub],
+      sig:invLinesOf(id).map(l=>((l.d.product&&l.d.product[0])||'')+':'+(+l.d.qty||0)).sort().join('|')});}
+  // ── وضعیت هر فاکتور
+  const used=new Set();
+  groups.forEach(g=>{g.day=dayN(g.iso);g.cn=sepNorm(g.cname);
+    g.sig=g.lines.map(l=>(X.prod[l.prod]||('?'+l.prod))+':'+l.qty).sort().join('|');
+    if(bykey[g.key]){g.state='dup';return;}
+    g.state='new';});
+  const amtOK=(a,g)=>a.amt.some(x=>Math.abs(x-g.total)<=Math.max(1000,g.total*0.005));
+  const same=(a,g)=>(g.cust&&a.cc===g.cust)||(g.cn&&a.cn===g.cn);
+  const passes=[(a,g)=>Math.abs(a.day-g.day)<=3&&same(a,g)&&amtOK(a,g),(a,g)=>Math.abs(a.day-g.day)<=3&&same(a,g)&&a.sig===g.sig,
+    (a,g)=>Math.abs(a.day-g.day)<=3&&a.sig===g.sig&&amtOK(a,g),(a,g)=>Math.abs(a.day-g.day)<=10&&same(a,g)&&amtOK(a,g),
+    (a,g)=>Math.abs(a.day-g.day)<=10&&a.sig===g.sig&&amtOK(a,g),(a,g)=>same(a,g)&&a.sig===g.sig&&Math.abs(a.day-g.day)<=30];
+  if(app.length)passes.forEach(f=>{groups.forEach(g=>{if(g.state!=='new')return;
+    for(const a of app){if(used.has(a.v.id))continue;if(f(a,g)){used.add(a.v.id);g.state='link';g.link=a.v.id;return;}}});});
+  const newProds=new Set();
+  groups.forEach(g=>{if(g.state!=='new')return;
+    g.lines.forEach(l=>{if(X.prod[l.prod]&&!cpIsTemp(recs[X.prod[l.prod]]))return;
+      const c=cpFindByCode(l.prod);if(c.length===1){X.prod[l.prod]=c[0].id;(X.adopt||(X.adopt={}))[l.prod]=c[0].id;return;}
+      if(!X.prod[l.prod])newProds.add(l.prod);});
+    g.cid=custByCode[g.cust]||((custByName[g.cn]||[]).length===1?custByName[g.cn][0]:'');
+    if(isLocked(g.iso)){g.state='lock';}});
+  const types={};groups.forEach(g=>{const t=types[g.stype||'']||(types[g.stype||'']={n:0,amt:0});t.n++;t.amt+=g.total;});
+  const d0=groups.reduce((a,g)=>!a||g.iso<a?g.iso:a,''),d1=groups.reduce((a,g)=>g.iso>a?g.iso:a,'');
+  const gap=app.filter(a=>!used.has(a.v.id)&&String(ds(a.v.d.date)).slice(0,10)>=d0&&String(ds(a.v.d.date)).slice(0,10)<=d1).map(a=>a.v.id);
+  return {groups,skipped,X,types,newProds:[...newProds],newCust:groups.filter(g=>g.state==='new'&&!g.cid).length,gap,d0,d1,custByCode,custByName};
+}
+function ssiOpen(){
+  if(!can('c','invoice')){alert('سطح دسترسی شما اجازهٔ ثبت فاکتور فروش را نمی‌دهد');return;}
+  ssiState=null;const el=document.getElementById('imp');
+  el.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px">🧾 ورود فاکتور فروش از اکسل سپیدار (ریز اقلام)</b>
+    <span style="flex:1"></span><span onclick="impClose()" style="cursor:pointer;color:var(--tx2)">✕</span></div>
+  <p style="font-size:12px;color:var(--tx2);line-height:2.1;margin:8px 0">همان خروجی خام سپیدار را <b>بدون تغییر</b> انتخاب کن. مشتری از «کد مشتری»، کالا از «قلم فاکتور کد»، انبار از «کد انبار»، «اضافات» به‌عنوان هزینهٔ ارسال و «تخفیف مشتری» به‌عنوان تخفیف ردیف ثبت می‌شود.<br>
+  🔁 هر فاکتور با «شماره + سال» شناخته می‌شود و دوباره ثبت نمی‌شود. 🔗 فاکتوری که از قبل در برنامه هست فقط به شمارهٔ سپیدار وصل می‌شود.</p>
+  <div style="padding:7px 10px;border-radius:8px;background:var(--bg3);font-size:12px;margin-bottom:8px">${gBiz()&&recs[gBiz()]?`🏢 همه در کسب‌وکار فعال ثبت می‌شوند: <b>${esc(recs[gBiz()].d.title)}</b>`:'⚠️ اول از باکس بالای منو «کسب‌وکار فعال» را انتخاب کن — بدون آن ثبت انجام نمی‌شود.'}</div>
+  <label class="btn sm" style="cursor:pointer">📂 انتخاب فایل فروش سپیدار<input type="file" accept=".xls,.xlsx,.csv" style="display:none" onchange="ssiFile(this)"></label>
+  <div id="ssi_prev" style="margin-top:8px"></div>
+  <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="ssi_go" onclick="ssiCommit()" disabled>ثبت نهایی</button><button class="btn gh" onclick="impClose()">بستن</button></div>`;
+  el.classList.add('show');
+}
+window.ssiOpen=ssiOpen;
+async function ssiFile(inp){
+  const f=inp.files&&inp.files[0];if(!f)return;inp.value='';
+  const prev=document.getElementById('ssi_prev');prev.innerHTML='<div class="empty">در حال خواندن فایل…</div>';
+  let arr=null;
+  try{
+    if(/\.csv$/i.test(f.name))arr=csvParse(await f.text());
+    else{await loadXLSX();const wb=XLSX.read(new Uint8Array(await f.arrayBuffer()),{type:'array'});
+      for(const nm of wb.SheetNames){const a=XLSX.utils.sheet_to_json(wb.Sheets[nm],{header:1,raw:true,defval:''});if(ssiHeader(a)){arr=a;break;}if(!arr)arr=a;}}
+  }catch(e){prev.innerHTML='<div class="empty" style="color:var(--bad)">⚠️ فایل خوانده نشد: '+esc(String(e&&e.message||e))+'</div>';return;}
+  const res=ssiBuild(arr||[]);
+  if(res.err){prev.innerHTML='<div class="empty" style="color:var(--bad)">⚠️ '+esc(res.err)+'</div>';document.getElementById('ssi_go').disabled=true;return;}
+  ssiState=Object.assign(res,{fname:f.name,tmap:JSON.parse(JSON.stringify(ssiTypeCfg()))});
+  ssiRender();
+}
+window.ssiFile=ssiFile;
+window.ssiSetType=function(code,k,v){const S=ssiState;if(!S)return;(S.tmap[code]||(S.tmap[code]={}))[k]=v;};
+function ssiRender(){
+  const S=ssiState;if(!S)return;const F=n=>(+n||0).toLocaleString('fa-IR');
+  const cnt=st=>S.groups.filter(g=>g.state===st).length;
+  const mon={};S.groups.forEach(g=>{const k=iso2jstr(g.iso).slice(0,7);const x=mon[k]||(mon[k]={n:0,nw:0,amt:0});x.n++;x.amt+=g.total;if(g.state==='new')x.nw++;});
+  const site=siteSellerId(false);const hrs=byE('hr').filter(x=>!x.d._site);
+  const sel=(code,k,opts,def)=>`<select onchange="ssiSetType('${esc(code)}','${k}',this.value)" style="font-size:12px;max-width:150px">${opts.map(o=>`<option value="${esc(o[0])}" ${(((S.tmap[code]||{})[k])||def)===o[0]?'selected':''}>${esc(o[1])}</option>`).join('')}</select>`;
+  let h=`<div class="sec" style="font-size:12.5px;line-height:2.2">📄 <b>${esc(S.fname||'')}</b> — ${F(S.groups.length)} فاکتور، ${F(S.groups.reduce((a,g)=>a+g.lines.length,0))} ردیف، از ${esc(iso2jstr(S.d0))} تا ${esc(iso2jstr(S.d1))}<br>
+    <span class="imp-ok">🆕 ${F(cnt('new'))} فاکتور جدید ثبت می‌شود</span> │ 🔗 ${F(cnt('link'))} از قبل در برنامه هست (فقط وصل می‌شود) │ ⏭ ${F(cnt('dup'))} قبلاً وارد شده ${cnt('lock')?`│ 🔒 ${F(cnt('lock'))} در دورهٔ بسته (رد می‌شود)`:''}
+    <br>👥 ${F(S.newCust)} فاکتور مشتری‌شان در برنامه نیست و ساخته می‌شود │ ${S.newProds.length?`📦 <b style="color:var(--bad)">${F(S.newProds.length)} کد کالا پیدا نشد</b> (پایین جفت کن)`:'📦 همهٔ کالاها با کد پیدا شدند'}
+    ${S.gap.length?`<br>⚠️ <b style="color:var(--warn)">${F(S.gap.length)} فاکتورِ برنامه در همین بازه معادلی در سپیدار ندارد</b> — بعد از ثبت، در «🩺 سلامت داده» فهرست می‌شوند تا بررسی کنی (ممکن است تکراریِ یک فاکتور سپیدار با مبلغ متفاوت باشند).`:''}
+    ${S.skipped.length?`<br><span style="color:var(--tx2)">${F(S.skipped.length)} ردیف ناقص نادیده گرفته شد</span>`:''}</div>
+  <div class="sec"><b style="font-size:12.5px">🏷 «کد نوع فروش» سپیدار ← فیلدهای فاکتور</b>
+    <div style="font-size:11.5px;color:var(--tx2);margin:4px 0 6px">برای هر کد بگو چه نوع فروشی است. این نگاشت ذخیره می‌شود و دفعهٔ بعد لازم نیست دوباره انتخاب کنی.</div>
+    <div class="tblwrap"><table style="font-size:12px"><thead><tr><th>کد نوع فروش</th><th>تعداد فاکتور</th><th>مبلغ</th><th>کانال فروش</th><th>نوع فروش</th><th>رسمی/غیررسمی</th><th>فروشنده</th></tr></thead><tbody>
+    ${Object.keys(S.types).sort().map(c=>`<tr><td><b>${esc(c||'—')}</b></td><td>${F(S.types[c].n)}</td><td>${money(S.types[c].amt)}</td>
+      <td>${sel(c,'chan',INV_CHANS.map(x=>[x,x]),'آفلاین')}</td><td>${sel(c,'ctype',INV_TYPES.map(x=>[x,x]),'عادی')}</td><td>${sel(c,'official',INV_TAX.map(x=>[x,x]),'غیررسمی')}</td>
+      <td>${sel(c,'seller',[['','— (بدون فروشنده)'],[site||'__site','🌐 سایت'],...hrs.map(x=>[x.id,x.d.title||''])],'')}</td></tr>`).join('')}
+    </tbody></table></div></div>
+  ${S.newProds.length?cpLabels().html+`<div class="sec" style="border:1.5px solid var(--bad)"><b style="font-size:12.5px">🔗 جفت‌کردن کدهای سپیدار با کالاهای سیستم</b>
+    <div class="tblwrap" style="max-height:220px;overflow:auto"><table style="font-size:12px"><thead><tr><th>کد سپیدار</th><th>تعداد فروش</th><th style="text-align:right">کالای سیستم</th></tr></thead><tbody>
+    ${S.newProds.map(c=>{const q=S.groups.reduce((a,g)=>a+g.lines.filter(l=>l.prod===c).reduce((b,l)=>b+l.qty,0),0);
+      return `<tr><td dir="ltr"><b>${esc(c)}</b></td><td>${F(q)}</td><td style="text-align:right"><input list="cp_dl" placeholder="خالی = کالای جدید («کالا ${esc(c)}») — یا نام/کد کالای اصلی" onchange="ssiState.pmap=ssiState.pmap||{};ssiState.pmap['${esc(c)}']=cpResolve(this.value)" style="max-width:380px;width:100%;font-size:12px"></td></tr>`;}).join('')}
+    </tbody></table></div></div>`:''}
+  <div class="sec"><b style="font-size:12.5px">📅 ماه‌به‌ماه</b><div class="tblwrap"><table style="font-size:12px"><thead><tr><th>ماه</th><th>فاکتور در فایل</th><th>جدید</th><th>مبلغ فایل</th></tr></thead><tbody>
+    ${Object.keys(mon).sort().map(k=>`<tr><td dir="ltr">${esc(k)}</td><td>${F(mon[k].n)}</td><td>${F(mon[k].nw)}</td><td>${money(mon[k].amt)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  document.getElementById('ssi_prev').innerHTML=h;
+  document.getElementById('ssi_go').disabled=!(cnt('new')+cnt('link'));
+}
+function ssiCommit(){
+  const S=ssiState;if(!S)return;
+  const bz=gBiz()&&recs[gBiz()]?gBiz():'';
+  if(!bz){alert('اول از باکس بالای منو «کسب‌وکار فعال» را انتخاب کن');return;}
+  const todo=S.groups.filter(g=>g.state==='new'),links=S.groups.filter(g=>g.state==='link');
+  if(!todo.length&&!links.length)return;
+  if(!confirm(todo.length.toLocaleString('fa-IR')+' فاکتور فروش جدید در «'+(recs[bz].d.title||'')+'» ثبت و '+links.length.toLocaleString('fa-IR')+' فاکتورِ موجود به شمارهٔ سپیدار وصل شود؟\n\nاین فاکتورها از انبار کم می‌شوند و در سود و زیان می‌آیند. قبلش پشتیبان گرفته‌ای؟'))return;
+  const NOW=Date.now(),me=myEmail(),X=spiIdx();
+  const add=rec=>{rec.d._by=rec.d._by||me;recs[rec.id]=rec;queue.push(rec.id);return rec.id;};
+  Object.entries(Object.assign({},(S.X&&S.X.adopt)||{},S.pmap||{})).forEach(([code,pid])=>{if(pid&&recs[pid]){X.prod[code]=pid;const p=recs[pid];const c=String(code).toUpperCase();
+    if(!cpNorm(p.d.sku))p.d.sku=c;else if(cpNorm(p.d.sku)!==cpNorm(c))p.d.sepcodes=[...new Set([...(p.d.sepcodes||[]),c])];p.u=NOW;queue.push(pid);}});
+  const needProd=code=>{if(X.prod[code])return X.prod[code];
+    const d={title:'کالا '+code,sku:code,biz:[bz],note:'ساخته‌شده از ورود رسید انبار سپیدار (فروش) — نام را اصلاح کنید'};
+    X.codeKeys.filter(k=>k!=='sku').forEach(k=>{d[k]=code;});
+    return X.prod[code]=add({id:uid(),e:'product',d,u:NOW});};
+  const cByCode=S.custByCode,cByName=S.custByName;
+  const needCust=g=>{let id=cByCode[g.cust]||'';
+    if(!id){const nm=cByName[g.cn]||[];if(nm.length===1){id=nm[0];const c=recs[id];if(c&&!String(c.d.code||'').trim()&&g.cust){c.d.code=g.cust;c.u=NOW;queue.push(id);}}}
+    if(!id)id=add({id:uid(),e:'customer',d:{title:g.cname||('مشتری '+g.cust),code:g.cust,biz:[bz],kind:'حقیقی',note:'ساخته‌شده از ورود فاکتور فروش سپیدار'},u:NOW});
+    if(g.cust)cByCode[g.cust]=id;(cByName[g.cn]||(cByName[g.cn]=[])).length||cByName[g.cn].push(id);
+    return id;};
+  let siteId='';const tcfg=code=>{const t=S.tmap[code||'']||{};let sl=t.seller||'';if(sl==='__site'){siteId=siteId||siteSellerId(true);sl=siteId;}
+    return {chan:INV_CHANS.includes(t.chan)?t.chan:'آفلاین',ctype:INV_TYPES.includes(t.ctype)?t.ctype:'عادی',official:t.official==='رسمی'?'رسمی':'غیررسمی',seller:sl&&recs[sl]?[sl]:[]};};
+  let nNew=0,nLink=0;
+  todo.forEach(g=>{const T=tcfg(g.stype);const whId=g.wh&&X.wh[g.wh]?X.wh[g.wh]:'';const cid=needCust(g);const jd=iso2jstr(g.iso);
+    const base=Math.max(0,g.goods-g.disc);
+    const iid=add({id:uid(),e:'invoice',d:{title:'فروش سپیدار '+g.num+' — '+jd,kind:'فاکتور فروش',status:'تسویه شده',biz:[bz],customer:[cid],seller:T.seller,
+      orgu:T.seller[0]&&recs[T.seller[0]]?relIds(recs[T.seller[0]],'orgu'):[],wh:whId?[whId]:[],official:T.official,chan:T.chan,ctype:T.ctype,
+      date:{s:g.iso},disc:0,discpct:0,taxpct:(g.tax>0&&base>0)?Math.round(g.tax/base*10000)/100:0,ship:Math.round(g.ship),paid:Math.round(g.total),
+      sepkey:g.key,sepno:g.num,septype:g.stype,note:'ورود از اکسل فروش سپیدار — فاکتور '+g.num+(g.stype?' │ نوع فروش '+g.stype:'')},u:NOW});
+    g.lines.forEach(l=>{const pid=needProd(l.prod);
+      add({id:uid(),e:'invline',d:{title:(recs[pid]&&recs[pid].d.title)||l.prod,invoice:[iid],product:[pid],biz:[bz],qty:l.qty,price:Math.round(l.fee),ldisc:Math.round(l.disc||0)},u:NOW});});
+    nNew++;});
+  links.forEach(g=>{const v=recs[g.link];if(!v||v.del)return;v.d.sepkey=g.key;v.d.sepno=g.num;v.d.septype=g.stype;v.u=NOW;queue.push(v.id);
+    const c=recs[(v.d.customer&&v.d.customer[0])||''];if(c&&!c.del&&!String(c.d.code||'').trim()&&g.cust&&!cByCode[g.cust]){c.d.code=g.cust;c.u=NOW;queue.push(c.id);cByCode[g.cust]=c.id;}
+    nLink++;});
+  try{const mo=recs[MO]||{id:MO,e:'_opts',d:{}};mo.d={...mo.d,_sepTypes:S.tmap,_sepSale:{d0:S.d0,d1:S.d1,t:NOW}};mo.u=NOW;recs[MO]=mo;queue.push(MO);}catch(e){}
+  try{_invLineIdx=null;}catch(e){}
+  invalidateByE();saveLocal();saveQ();flush();impClose();render();
+  alert('✅ ورود فروش سپیدار انجام شد:\n🧾 '+nNew.toLocaleString('fa-IR')+' فاکتور فروش جدید\n🔗 '+nLink.toLocaleString('fa-IR')+' فاکتورِ موجود به سپیدار وصل شد'+(S.gap.length?'\n⚠️ '+S.gap.length.toLocaleString('fa-IR')+' فاکتورِ برنامه معادلی در سپیدار ندارد — «🩺 سلامت داده» را ببین':''));
+}
+window.ssiCommit=ssiCommit;
+/* فاکتورهای برنامه که در بازهٔ ورود سپیدار معادلی ندارند */
+function sepGapList(){
+  const sp=recs[MO]&&recs[MO].d&&recs[MO].d._sepSale;if(!sp||!sp.d0)return [];
+  const bzs={};for(const id in recs){const v=recs[id];if(v&&!v.del&&v.e==='invoice'&&v.d&&v.d.sepkey&&v.d.biz&&v.d.biz[0])bzs[v.d.biz[0]]=1;}
+  const out=[];for(const id in recs){const v=recs[id];if(!v||v.del||v.e!=='invoice'||!v.d||v.d.sepkey)continue;
+    if(v.d.kind==='پیش‌فاکتور'||v.d.status==='باطل'||v.d.status==='پیش‌نویس')continue;
+    if(!(v.d.biz&&bzs[v.d.biz[0]]))continue;
+    const d=String(ds(v.d.date)||'').slice(0,10);if(!d||d<sp.d0||d>sp.d1)continue;out.push(v);}
+  return out;
+}
+function sepgapHTML(){
+  if(!canSeeCost())return '<div class="empty">دسترسی ندارید</div>';
+  const L=sepGapList().sort((a,b)=>String(ds(b.d.date)).localeCompare(String(ds(a.d.date))));const F=n=>(+n||0).toLocaleString('fa-IR');
+  let tot=0;const rows=L.map(v=>{let t=0;try{t=invCalc(v).total;}catch(e){}tot+=t;const c=recs[(v.d.customer&&v.d.customer[0])||''];
+    return `<tr><td style="text-align:right"><a style="color:var(--ac);cursor:pointer" onclick="go('rec','invoice','${v.id}')">${esc(v.d.title||'—')}</a></td><td dir="ltr">${esc(iso2jstr(String(ds(v.d.date)).slice(0,10)))}</td><td style="text-align:right">${esc((c&&c.d.title)||'—')}</td><td>${moneyX(t)}</td></tr>`;});
+  return `<div class="sec" style="border-inline-start:3px solid var(--warn)"><h3>⚖️ فاکتورهای برنامه بدون معادل در سپیدار</h3>
+    <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">این فاکتورها در برنامه ثبت شده‌اند ولی در فایل فروش سپیدار (در همان بازهٔ تاریخ) فاکتوری با همان مشتری/اقلام/مبلغ پیدا نشد. هر کدام را باز کن: اگر همان فروش در سپیدار با مبلغ یا تفکیک دیگری ثبت شده (و حالا از سپیدار وارد شده)، این یکی را «باطل» کن تا فروش دوبار شمرده نشود؛ اگر واقعاً در سپیدار نیست، در سپیدار ثبتش کن.</p>
+    <div class="comp"><div class="chip">تعداد: <b>${F(L.length)}</b></div><div class="chip">جمع مبلغ: <b>${money(tot)}</b></div></div></div>
+    <div class="sec"><div class="tblwrap"><table style="font-size:12.5px"><thead><tr><th style="text-align:right">فاکتور</th><th>تاریخ</th><th style="text-align:right">مشتری</th><th>مبلغ</th></tr></thead><tbody>${rows.join('')||'<tr><td colspan="4">✅ موردی نیست</td></tr>'}</tbody></table></div></div>`;
+}
+window.sepgapHTML=sepgapHTML;
 /* ═══ 🩺 v3.68 — سلامت داده: همهٔ کنترل‌های کیفیت در یک صفحه + رفع موارد باقی‌مانده ═══ */
 function orphanLines(){const out=[];
   for(const id in recs){const l=recs[id];if(!l||l.del||!l.d)continue;
@@ -5333,6 +5543,7 @@ function datahealthHTML(){
     ['🧾 فاکتور','فاکتور بدون فروشنده'+(gBiz()&&recs[gBiz()]?' (کسب‌وکار فعال)':''),T(()=>sellerNeed(),0),'warn',"go('costchk')",'ثبت «سایت»'],
     ['🧾 فاکتور','فاکتور با «دستهٔ» قدیمی (تفکیک‌نشده)',T(()=>invCatNeed(),0),'warn',"go('costchk')",'تفکیک'],
     ['🧾 فاکتور','شمارهٔ سند تکراری',dn,'bad',"go('docno')",'اصلاح شماره'],
+    ['⚖️ سپیدار','فاکتور برنامه بدون معادل در سپیدار (احتمال دوبار شمردن)',T(()=>sepGapList().length,0),'bad',"go('sepgap')",'بررسی'],
     ['🧾 فاکتور','فاکتور بدون هیچ ردیف',noLines,'warn',"go('invhealth')",'مشاهده'],
     ['🧾 فاکتور','ردیفِ بی‌صاحب (سندِ مادر حذف شده)',orp,'warn',"orphanFix()",'حذف ردیف‌ها'],
     ['👥 مشتری','مشتری تکراریِ قطعی (نام + کد/موبایل یکسان)',dc.extra,'warn',"dupCustRun()",'ادغام'],
@@ -5548,7 +5759,7 @@ function costchkHTML(){
   if(!canSeeCost())return '<div class="empty">این بخش فقط برای ادمین و دسترسی «گزارش سود و زیان» است</div>';
   const P=cpPlan();const F=n=>(+n||0).toLocaleString('fa-IR');
   const autoN=P.temps.filter(x=>x.auto).length;
-  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
+  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button><button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
     <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">بهای هر فروش از رسیدِ خریدِ <b>همان کالا</b> می‌آید. اگر رسید انبار روی یک کالا و فاکتور فروش روی کالای دیگری نشسته باشد، فروش «بی‌بها» می‌شود و سود غلط درمی‌آید. این صفحه همهٔ این موارد را پیدا می‌کند و با یک کلیک درستشان می‌کند.</p>
     <div class="comp">
       <div class="chip">🧩 کالای موقت از ورود رسید: <b style="color:${P.temps.length?'var(--bad)':'var(--ok)'}">${F(P.temps.length)}</b></div>
@@ -6069,7 +6280,7 @@ function impcenterHTML(){
     <label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-bottom:6px"><input type="checkbox" id="sepMaster" checked style="width:16px;height:16px">به‌روزرسانی اطلاعات پایه از فایل‌های «طرف حساب» و «الگوی کالا» (مشتری/تأمین‌کننده/کالا — سند مالی نیستند)</label>
     <div id="sepPrev"></div></div>`;
   if(can('c','purchinv'))h+=`<div class="sec" style="border-inline-start:3px solid var(--ok)"><h3>🧾 ورود فاکتور خرید از اکسل سپیدار (رسید انبار)
-    <span style="flex:1"></span><button class="btn gh sm" onclick="go('costchk')">🧮 کنترل بهای تمام‌شده</button><button class="btn sm" onclick="spiOpen()">📂 شروع ورود</button></h3>
+    <span style="flex:1"></span><button class="btn gh sm" onclick="go('costchk')">🧮 کنترل بهای تمام‌شده</button><button class="btn sm" onclick="spiOpen()">📂 شروع ورود</button><button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button></h3>
     <p style="font-size:12px;color:var(--tx2);line-height:2">خروجی اکسل «رسید انبار» سپیدار را <b>همان‌طور که هست</b> بارگذاری کن. هر رسیدِ خرید یک فاکتور خرید می‌شود: تامین‌کننده، انبار، کالا و قیمت سر جای خودشان می‌نشینند و کرایه حمل جدا و به‌نام حمل‌کننده ثبت می‌شود. رسیدی که قبلاً وارد شده، با بارگذاری دوباره تکرار نمی‌شود.</p></div>`;
   if(isAdmin())h+=`<div class="sec" style="border-inline-start:3px solid var(--warn)"><h3>📦 ورود گردش انبار (رسید انبار سپیدار — قالب قدیمی CSV)
     <span style="flex:1"></span><button class="btn gh sm" onclick="whImpFixDupes()" title="کالاهای تکراری که ایمپورت قبلی ساخته را به کالاهای اصلی ادغام می‌کند">🧹 اصلاح کالاهای تکراری</button><button class="btn gh sm" onclick="whImpFixSups()" title="تأمین‌کننده‌های جایگزین ایمپورت را با کد سپیدار به تأمین‌کننده‌های اصلی ادغام و فاکتورها را وصل می‌کند">🏭 اصلاح تأمین‌کننده‌ها</button><button class="btn sm" onclick="whImpOpen()">📂 شروع ورود</button></h3>
@@ -15199,6 +15410,7 @@ function render(){
     view.type==='costchk'?'🧮 کنترل بهای تمام‌شده':
     view.type==='bizfix'?'🏢 رکوردهای بدون کسب‌وکار':
     view.type==='datahealth'?'🩺 سلامت داده':
+    view.type==='sepgap'?'⚖️ فاکتورهای بدون معادل در سپیدار':
     view.type==='invhealth'?'🩺 سلامت فاکتورها':
     view.type==='docno'?'🔢 بررسی و اصلاح شمارهٔ اسناد':
     view.type==='backupdash'?'💾 پشتیبان‌گیری و بازیابی':
@@ -15317,6 +15529,7 @@ function render(){
     else if(view.type==='aligndash')c.innerHTML=aligndashHTML();
     else if(view.type==='docno')c.innerHTML=isAdmin()?docnoHTML():'<div class="empty">این بخش فقط برای ادمین است</div>';
     else if(view.type==='invhealth')c.innerHTML=isAdmin()?invhealthHTML():'<div class="empty">این بخش فقط برای ادمین است</div>';
+    else if(view.type==='sepgap'){try{c.innerHTML=sepgapHTML();}catch(_e){c.innerHTML='<div class="sec" style="color:var(--bad)">⚠️ '+esc(String(_e&&_e.message||_e))+'</div>';}}
     else if(view.type==='datahealth'){try{c.innerHTML=datahealthHTML();}catch(_e){c.innerHTML='<div class="sec" style="color:var(--bad)">⚠️ '+esc(String(_e&&_e.message||_e))+'</div>';}}
     else if(view.type==='bizfix'){try{c.innerHTML=bizfixHTML();}catch(_e){c.innerHTML='<div class="sec" style="color:var(--bad)">⚠️ '+esc(String(_e&&_e.message||_e))+'</div>';}}
     else if(view.type==='taskboard'){c.innerHTML=taskboardHTML();try{setTimeout(tbInit,0);}catch(_e){}}
