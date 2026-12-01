@@ -738,3 +738,53 @@ revoke all on function public.next_doc_no(text,bigint) from public;
 grant execute on function public.next_doc_no(text,bigint) to authenticated;
 
 select '🔢 شمارندهٔ اسناد v3.67 اعمال شد ✅' as status;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🔐 v3.74 — گاردِ حداقل نسخهٔ برنامه
+-- برنامه نسخه‌اش را در سربرگ x-client-info می‌فرستد («xiaomi-app/374»).
+-- اگر ادمین «حداقل نسخه» را تنظیم کرده باشد (فیلد _minv در رکورد تنظیمات)، هر نوشتنی از نسخهٔ
+-- قدیمی‌تر (یا نسخه‌های قبل از ۳٫۷۴ که اصلاً این سربرگ را ندارند) رد می‌شود.
+-- نوشتن از SQL Editor یا سرویس‌های سمت سرور (بدون سربرگ REST) آزاد می‌ماند.
+-- این بخش را یک‌بار در SQL Editor اجرا کنید.
+-- ═══════════════════════════════════════════════════════════════════
+create or replace function public.app_min_ver() returns int
+language sql stable security definer set search_path=public as
+$$ select coalesce((select nullif(data->>'_minv','')::int from records
+     where id='00000000-0000-4000-8000-00000000bbbb'::uuid and not deleted),0) $$;
+
+create or replace function public.app_client_ver() returns int
+language plpgsql stable as $$
+declare h text;
+begin
+  begin h:=current_setting('request.headers',true)::json->>'x-client-info';
+  exception when others then return null; end;
+  if h is null then return null; end if;                       -- از مسیر REST نیامده
+  return coalesce(nullif(substring(h from 'xiaomi-app/([0-9]+)'),'')::int,0);  -- نسخهٔ قدیمی/ناشناس = ۰
+end $$;
+
+create or replace function public.app_min_ver_guard() returns trigger
+language plpgsql security definer set search_path=public as $$
+declare mv int; cv int;
+begin
+  mv:=app_min_ver();
+  if mv<=0 then return new; end if;
+  cv:=app_client_ver();
+  if cv is null then return new; end if;
+  if cv<mv then
+    raise exception 'APP_TOO_OLD: نسخهٔ برنامه (%) از حداقل مجاز (%) قدیمی‌تر است — برنامه را به‌روز کنید', cv, mv
+      using errcode='P0001';
+  end if;
+  return new;
+end $$;
+
+drop trigger if exists records_min_ver_guard on public.records;
+create trigger records_min_ver_guard before insert or update on public.records
+  for each row execute function public.app_min_ver_guard();
+
+drop function if exists public.app_guard_info();
+create or replace function public.app_guard_info() returns text   -- «حداقل نسخه|نسخه‌ای که سرور از این دستگاه می‌بیند»
+language sql stable security definer set search_path=public as
+$$ select app_min_ver()::text||'|'||coalesce(app_client_ver()::text,'') $$;
+grant execute on function public.app_guard_info() to authenticated;
+
+select '🔐 گارد حداقل نسخه v3.74 اعمال شد ✅' as status;

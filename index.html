@@ -759,11 +759,11 @@ document.addEventListener('DOMContentLoaded',function(){iconizeAll();
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.72</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.74</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.72</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.74</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2512,6 +2512,10 @@ async function bridgeTest(){
     if(el)el.textContent=r.ok&&/ok/.test(t)?'✅ واسطه در دسترس است: '+t.slice(0,80):'⚠️ پاسخ غیرمنتظره: '+t.slice(0,80);
   }catch(e){if(el)el.textContent='❌ واسطه در دسترس نیست: '+String(e&&e.message||e).slice(0,80);}
 }
+/* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
+   ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
+   خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
+const APP_VER=374;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -2577,6 +2581,52 @@ function put(rec,push=true){const _old=recs[rec.id];
 /* ⛔ رکوردهایی که سرور (سیاست امنیتی) رد کرده: دیگر بی‌صدا دور ریخته نمی‌شوند */
 let rejected={};try{rejected=JSON.parse(localStorage.getItem('xr_rej')||'{}')||{};}catch(e){rejected={};}
 function saveRej(){try{localStorage.setItem('xr_rej',JSON.stringify(rejected));}catch(e){}}
+function minVer(){try{return +((recs[MO]&&!recs[MO].del&&recs[MO].d&&recs[MO].d._minv)||0)||0;}catch(e){return 0;}}
+function verTooOld(){return window._verOld===1||APP_VER<minVer();}
+function verFa(v){return (v/100).toLocaleString('fa-IR',{minimumFractionDigits:2,maximumFractionDigits:2});}
+function verCheck(){
+  let el=document.getElementById('verlock');
+  if(!verTooOld()){if(el)el.remove();return false;}
+  if(!el){el=document.createElement('div');el.id='verlock';
+    el.style.cssText='position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(12,10,9,.72);backdrop-filter:blur(6px)';
+    document.body.appendChild(el);}
+  el.innerHTML='<div style="max-width:440px;width:100%;background:var(--bg2);color:var(--tx);border:1px solid var(--line);border-radius:20px;padding:26px 24px;text-align:center;box-shadow:var(--sh16)">'
+    +'<div style="font-size:19px;font-weight:800;margin-bottom:8px">این نسخه قدیمی است</div>'
+    +'<p style="font-size:13.5px;line-height:2.1;color:var(--tx2)">نسخهٔ این دستگاه <b style="color:var(--tx)">'+verFa(APP_VER)+'</b> است و مدیر سیستم حداقل نسخهٔ <b style="color:var(--tx)">'+verFa(Math.max(minVer(),APP_VER+1))+'</b> را لازم کرده. تا به‌روزرسانی، چیزی که اینجا ثبت کنی به سرور نمی‌رود و بقیه آن را نمی‌بینند.</p>'
+    +'<button class="btn big" onclick="verUpdate()">به‌روزرسانی برنامه</button>'
+    +'<p style="font-size:11.5px;color:var(--tx3);margin-top:10px;line-height:1.9">اگر بعد از به‌روزرسانی هنوز همین پیام آمد، فایل‌های نسخهٔ تازه هنوز روی سایت گذاشته نشده؛ به مدیر سیستم خبر بده. داده‌های این دستگاه پاک نمی‌شود.</p></div>';
+  return true;
+}
+async function verUpdate(){
+  try{if(navigator.serviceWorker){const rs=await navigator.serviceWorker.getRegistrations();for(const r of rs){try{await r.update();}catch(e){}try{await r.unregister();}catch(e){}}}}catch(e){}
+  try{if(window.caches){const ks=await caches.keys();for(const k of ks)await caches.delete(k);}}catch(e){}
+  location.reload();
+}
+window.verUpdate=verUpdate;
+async function verGuardInfo(){ // {ok, min, client} — سرور چه نسخه‌ای از این دستگاه می‌بیند
+  if(!sb||!session)return {ok:false,off:1};
+  try{const r=await _tmo(sb.rpc('app_guard_info'),8000);if(r.error)return {ok:false};
+    const p=String(r.data==null?'':r.data).split('|');return {ok:true,min:+p[0]||0,client:p[1]===''||p[1]==null?null:+p[1]};}catch(e){return {ok:false,off:1};}
+}
+async function minVerSet(v){
+  if(!isAdmin()){alert('فقط ادمین');return;}
+  if(v){const g=await verGuardInfo();
+    if(g.ok&&g.client!==APP_VER){alert('⛔ قفل فعال نشد: سرور نسخهٔ این دستگاه را «'+(g.client==null?'نامشخص':g.client)+'» می‌بیند، نه '+APP_VER+'.\nاگر قفل فعال شود همین دستگاه هم رد می‌شود. این را به پشتیبان فنی بگو.');return;}
+    if(!g.ok&&!g.off&&!confirm('⚠️ گاردِ سرور هنوز نصب نیست (بخش «v3.74» فایل SQL اجرا نشده).\nقفل فقط روی نسخه‌های ۳٫۷۴ به بعد اثر می‌کند و نسخه‌های قدیمی‌تر همچنان می‌توانند ثبت کنند.\n\nبا این حال ادامه می‌دهی؟'))return;
+    if(g.off){alert('به سرور وصل نیستی — برای فعال‌کردن قفل باید آنلاین باشی');return;}}
+  if(v&&!confirm('از این به بعد فقط نسخهٔ '+verFa(v)+' و بالاتر اجازهٔ ثبت روی سرور دارد.\n\nهر دستگاهی که نسخهٔ قدیمی‌تر دارد قفل می‌شود تا به‌روز شود. مطمئن شو فایل‌های همین نسخه روی سایت/هاست گذاشته شده، وگرنه کاربرها نمی‌توانند به‌روز شوند.\n\nادامه؟'))return;
+  if(!v&&!confirm('قفل نسخه برداشته شود؟ نسخه‌های قدیمی دوباره می‌توانند ثبت کنند و قاعده‌های تازه (قفل دوره، فروشندهٔ اجباری، …) را دور بزنند.'))return;
+  const m=recs[MO]||{id:MO,e:'_opts',d:{}};m.d={...m.d,_minv:v||0,_minvLog:[...((m.d&&m.d._minvLog)||[]).slice(-20),{t:Date.now(),by:myEmail(),v:v||0}]};m.u=Date.now();put(m);
+}
+window.minVerSet=minVerSet;
+async function verGuardTest(){
+  if(!sb||!session){alert('به سرور وصل نیستی');return;}
+  const g=await verGuardInfo();
+  if(g.off){alert('سرور جواب نداد — اتصال را بررسی کن');return;}
+  if(!g.ok){alert('⚠️ گاردِ سرور نصب نیست. بخش «v3.74» فایل maalinex-security.sql را در Supabase SQL Editor اجرا کن؛ بدون آن، نسخه‌های قدیمی هنوز می‌توانند روی سرور بنویسند.');return;}
+  alert((g.client===APP_VER?'✅ گاردِ سرور نصب است و نسخهٔ این دستگاه را درست می‌بیند.':'⛔ گارد نصب است ولی نسخهٔ این دستگاه را «'+(g.client==null?'نامشخص':g.client)+'» می‌بیند — قفل را فعال نکن.')+'\nحداقل نسخهٔ ثبت‌شده روی سرور: '+(g.min?verFa(g.min):'بدون قفل')+'\nنسخهٔ این دستگاه: '+verFa(APP_VER));
+}
+window.verGuardTest=verGuardTest;
 function rejAdd(id,msg){rejected[id]={t:Date.now(),m:String(msg||'').slice(0,160)};saveRej();rejBadge();}
 function rejClear(id){if(rejected[id]){delete rejected[id];saveRej();rejBadge();}}
 function rejCount(){return Object.keys(rejected).filter(id=>recs[id]&&!recs[id].del).length;}
@@ -2738,7 +2788,7 @@ window.invCatMigrate=invCatMigrate;
 function siteSellerId(create){
   for(const id in recs){const h=recs[id];if(h&&!h.del&&h.e==='hr'&&h.d&&h.d._site)return id;}
   if(!create)return '';
-  const id=uid();put({id,e:'hr',d:{title:'🌐 سایت (فروش آنلاین)',_site:1,role:'فروشندهٔ مجازی — فاکتورهای خرید مستقیم از سایت',wstatus:'شاغل'},u:Date.now()});
+  const id='5171e000-0000-4000-8000-0000000051fe';put({id,e:'hr',d:{title:'🌐 سایت (فروش آنلاین)',_site:1,role:'فروشندهٔ مجازی — فاکتورهای خرید مستقیم از سایت',wstatus:'شاغل'},u:Date.now()});
   try{_byRaw=null;}catch(e){}
   return id;
 }
@@ -2827,11 +2877,11 @@ async function initSupabase(){
       s.onload=res;s.onerror=rej;document.head.appendChild(s);}).catch(()=>null);
   }
   if(!window.supabase)return false;
-  sb=window.supabase.createClient(cfg.url,cfg.key,{global:{fetch:sbFetch}});
+  sb=window.supabase.createClient(cfg.url,cfg.key,{global:{fetch:sbFetch,headers:{'x-client-info':'xiaomi-app/'+APP_VER}}});
   try{sb.auth.onAuthStateChange((ev,ss)=>{ // 🔑 تازه‌سازی توکن/خروج → متغیر نشست همیشه درست بماند
-    if(ev==='TOKEN_REFRESHED'&&ss)session=ss;
-    else if(ev==='SIGNED_OUT'){session=null;try{setSync('err','نشست منقضی شد — دوباره وارد شو');}catch(e){}}
-    else if(ss)session=ss;
+    if(ev==='TOKEN_REFRESHED'&&ss){session=ss;_rememberMe();}
+    else if(ev==='SIGNED_OUT'){session=null;try{setSync('err','نشست منقضی شد — دوباره وارد شو');}catch(e){}try{if(localStorage.getItem('xr_authok')==='1')authExpired();}catch(e){}try{whoami();}catch(e){}}
+    else if(ss){session=ss;_rememberMe();}
   });}catch(e){}
   const {data}=await sb.auth.getSession(); session=data.session;
   // 🔒 اعتبارسنجی حساب — فقط اگر «قطعاً» حساب حذف/نامعتبر شده باشد، خروج می‌کنیم.
@@ -2849,7 +2899,7 @@ async function initSupabase(){
       // خطای مبهم یا موفق → نشست را نگه می‌داریم؛ امنیت واقعی سمت سرور (RLS) است.
     }catch(e){/* شبکه قطع — با کش محلی ادامه */}
   }
-  if(session)localStorage.setItem('xr_authok','1'); // 🔌 نشانهٔ «قبلاً واردشده» برای حالت آفلاین
+  if(session){localStorage.setItem('xr_authok','1');_rememberMe();} // 🔌 نشانهٔ «قبلاً واردشده» + هویت برای حالت آفلاین
   return !!session;
 }
 let syncCursor=localStorage.getItem('xr_synccur')||''; // بیشینه‌ی updated_at دیده‌شده (برای سینک تدریجی)
@@ -2873,6 +2923,7 @@ function afterPull(quiet){ // کاربرِ در انتظار تایید نبای
   if(session&&isPending()){
     Object.keys(recs).forEach(id=>{if(id!==MU&&id!==MO&&id!==MA)delete recs[id];});
   }
+  try{verCheck();}catch(e){}
   const chg=window._pullChg||0;window._pullChg=0;
   if(!quiet||chg>0){invalidateByE();saveLocal();}
   try{migrateRoles();}catch(e){}
@@ -3058,6 +3109,7 @@ function authExpired(){ // نشست دیگر معتبر نیست — کاربر 
 let _flushAt=0;
 async function flush(){
   if(!sb||!session){if(cfg.url)setSync('off','آفلاین — ذخیره محلی');return;}
+  if(verTooOld()){try{verCheck();setSync('err','⛔ نسخه قدیمی است — به‌روزرسانی کن تا ارسال شود');}catch(e){}return;}
   if(_flushing&&Date.now()-_flushAt<90000)return; // جلوگیری از اجرای موازی هنگام ورود انبوه
   _flushing=true;_flushAt=Date.now(); // 🛟 قفلِ گیرکرده (بیش از ۹۰ ثانیه) خودکار آزاد می‌شود
   try{
@@ -3091,6 +3143,7 @@ async function flush(){
         continue;
       }
       // خطای گذرا (شبکه/محدودیت نرخ): کمی صبر و تلاش دوباره — حداکثر ۳ بار در این نوبت
+      if(/APP_TOO_OLD/.test(String((error&&error.message)||''))){window._verOld=1;try{verCheck();}catch(e){}return;}
       if(isAuthErr(error)){authExpired();return;}
       if(retries<3){retries++;setSync('','اختلال موقت — تلاش دوباره ('+retries+')…');await new Promise(r=>setTimeout(r,1500*retries));continue;}
       setSync('err',(error.timeout?'⛔ سرور در دسترس نیست — '+queue.length.toLocaleString('fa-IR')+' سند روی این دستگاه منتظر ارسال است (VPN/واسطه را بررسی کن)':'خطا در ارسال: '+String(error.message||'').slice(0,70))+' — خودکار دوباره تلاش می‌شود');
@@ -3148,7 +3201,13 @@ function defHidden(kind,key){const r=myRole();const d=DEF_ACL[r];return !!(d&&d[
 const FIN=['bank','tx','budget','hrcontract','bizcontract'];
 const MIDSET=['project','task','rtask','meeting','idea','crm','contact','letter','leave','milestone','product','sale','purchase','channel','bsc','measure','efqm'];
 const LOWSET=['task','idea','leave'];
-function myEmail(){return session&&session.user?session.user.email:'local';}
+/* 🔐 v3.73 — هویتِ آفلاین: قبلاً هر وقت نشست نبود (اینترنت قطع، کتابخانهٔ سرور لود نشده، توکن منقضی)، برنامه کاربر را «ادمینِ حالت محلی» حساب می‌کرد:
+   همهٔ صفحه‌های مدیریتی، سود و بها، حذف، محرمانه‌ها و محدودهٔ داده برای هر کاربری باز می‌شد و سندهایش با نام «local» ثبت می‌شد.
+   حالا آخرین ایمیلِ واردشده روی دستگاه نگه داشته می‌شود و در حالت آفلاین همان نقش و همان محدودیت‌ها اعمال می‌شود. «ادمین محلی» فقط وقتی است که هیچ سروری تنظیم نشده یا هرگز ورودی انجام نشده. */
+function _offMe(){try{return (cfg.url&&cfg.local!==1&&localStorage.getItem('xr_authok')==='1')?(localStorage.getItem('xr_me')||'?'):'';}catch(e){return '';}}
+function authed(){return !!session||!!_offMe();}
+function _rememberMe(){try{if(session&&session.user&&session.user.email){localStorage.setItem('xr_authok','1');localStorage.setItem('xr_me',session.user.email);}}catch(e){}}
+function myEmail(){return session&&session.user?session.user.email:(_offMe()||'local');}
 function usersList(){const m=recs[MU];return (m&&!m.del&&m.d.list)||[];}
 function migrateRoles(){ // 🔧 نقش‌های قدیمی → سه‌سطحی جدید (یک‌بار، فقط توسط ادمین)
   try{
@@ -3163,16 +3222,16 @@ function saveUsers(list){const m=recs[MU]||{id:MU,e:'_users',d:{}};m.d={...m.d,l
 /* 👑 مالک نسخه = اولین کاربری که ثبت‌نام کرده. فقط او «مدیریت محصول» را می‌بیند. */
 function ownerEmail(){const m=recs[MU];if(m&&!m.del&&m.d.owner)return m.d.owner;const l=usersList();return l.length?(l[0].email||''):'';}
 function markOwner(email){const m=recs[MU]||{id:MU,e:'_users',d:{}};if(m.d.owner)return;m.d={...m.d,owner:email};m.u=Date.now();m.del=false;put(m);}
-function isOwnerUser(){if(!session)return true;const o=(ownerEmail()||'').toLowerCase();return !o||o===myEmail().toLowerCase();}
+function isOwnerUser(){if(!authed())return true;const o=(ownerEmail()||'').toLowerCase();return !o||o===myEmail().toLowerCase();}
 const PENDING='در انتظار تایید';
 function myRole(){
-  if(!session)return 'ادمین'; // حالت محلی
+  if(!authed())return 'ادمین'; // حالت کاملاً محلی (بدون سرور / بدون هیچ ورودی)
   const u=usersList().find(x=>x.email&&x.email.toLowerCase()===myEmail().toLowerCase());
   if(u)return ROLE_LEGACY[u.role]||u.role;
   if(!usersList().length)return 'ادمین'; // اولین کاربر
   return PENDING; // ثبت‌نامی جدید تا تایید ادمین هیچ دسترسی‌ای ندارد
 }
-function isPending(){return !!session&&myRole()===PENDING;}
+function isPending(){return authed()&&myRole()===PENDING;}
 async function bootstrapAdmin(){
   if(!session)return;
   // 🛡️ در هر ورود، sync_me را صدا می‌زنیم (نه فقط بار اول): خودِ کاربر را با شناسه حسابش (uid)
@@ -3279,7 +3338,7 @@ function secInherit(r){ // ارث‌بری محرمانگی از پروژه‌ی
   return true;
 }
 function secOK(r){
-  if(!session)return true;            // حالت محلی تک‌کاربره
+  if(!authed())return true;            // حالت محلی تک‌کاربره
   if(!r||!r.e||!SEC_ENTS[r.e])return true;
   if(isAdmin())return true;
   return secSelf(r)&&secInherit(r);
@@ -3295,7 +3354,7 @@ function privOwner(r){ // آیا رکورد متعلق به خود کاربر ج
   return relIds(r,'person').some(x=>ids.has(x));
 }
 function privOK(r){
-  if(!session)return true;                      // حالت محلی تک‌کاربره
+  if(!authed())return true;                      // حالت محلی تک‌کاربره
   if(!r||!r.e||!PRIV_ENTS[r.e])return true;
   if(isAdmin())return true;
   if(r.e==='doc'&&!relIds(r,'person').length)return true; // سند سازمانی (بدون فرد مرتبط) → قاعده عادی دسترسی
@@ -3319,7 +3378,7 @@ function iAmIn(r){
   return !!(r.d&&r.d._by&&r.d._by===myEmail());
 }
 function myScope(){ // تنظیم محدوده داده کاربر جاری (null = بدون محدودیت)
-  if(!session||isAdmin()||isPending())return null;
+  if(!authed()||isAdmin()||isPending())return null;
   const s=aclFor().scope;
   if(!s||!s.on)return null;
   // 🛟 «محدود به انتخاب‌ها» روشن ولی هیچ شرکت/کسب‌وکار/واحدی انتخاب نشده:
@@ -3585,7 +3644,7 @@ function fldMode(e,k){if(isAdmin())return null;return aclFor().fld[e+'.'+k]||nul
    (صفحهٔ صدور فاکتور بدون دیدن/ساختن فاکتور بی‌معنی است) */
 const VIEW_ENT_SEE={invnew:'invoice',invnewpf:'invoice',saleswf:'invoice',dayinv:'invoice',leaddash:'lead',pinvnew:'purchinv',quotenew:'rfq',settlenew:'settle',claimdash:'claim',purchwf:'preq',cartable:'letter',lvreq:'leave'};
 const VIEW_ENT_CREATE={invnew:'invoice',invnewpf:'invoice',pinvnew:'purchinv',quotenew:'rfq',settlenew:'settle',claimdash:'claim',purchwf:'preq',lvreq:'leave'};
-function vExplicit(v){if(!session)return true;if(isPending())return false;const x=(aclFor().views||{})[v];return x==='show';}
+function vExplicit(v){if(!authed())return true;if(isPending())return false;const x=(aclFor().views||{})[v];return x==='show';}
 function vImplies(map,e){for(const v in map)if(map[v]===e&&vExplicit(v))return true;return false;}
 function canSee(e){if(isPending())return false;if(!entEnabled(e))return false;if(!isAdmin()&&vImplies(VIEW_ENT_SEE,e))return true;if(!isAdmin()&&E[e]&&grpHidden(E[e].grp))return false;const l=entLevel(e);if(l)return l!=='hide';return !defHidden('ent',e);}
 function visFields(e){return E[e].f.filter(f=>fldMode(e,f.k)!=='hide');}
@@ -3667,7 +3726,7 @@ function bscMsMine(e,rec){ // آیا این هدف BSC / سنجه متعلق ب�
 }
 function isAdmin(){return myRole()==='ادمین';}
 function whoami(){
-  const el=document.getElementById('who');if(el)el.textContent=session?myEmail()+' · '+myRole():'حالت محلی · ادمین';
+  const el=document.getElementById('who');if(session)_rememberMe();try{if(!session&&_offMe()==='?'){const l=document.getElementById('login');if(l&&!l.classList.contains('show')){fillLoginForm();l.classList.add('show');const er=document.getElementById('l_err');if(er)er.textContent='برای ادامه یک بار وارد شو؛ داده‌های این دستگاه سر جایش است.';}}}catch(_e){}if(el)el.textContent=session?myEmail()+' · '+myRole():(authed()?myEmail()+' · '+myRole()+' · آفلاین':'حالت محلی · ادمین');
   const ab=document.getElementById('authbtn');if(ab)ab.textContent=session?'🚪 خروج':'ورود';
   const pend=isPending();
   const bmap={quickbtn:'quicknote',pomobtn:'pomo',mycalbtn:'cal'};
@@ -3683,7 +3742,7 @@ async function authAction(){
   if(session){
     if(!confirm('از حساب خارج می‌شوید؟'))return;
     try{await sb.auth.signOut();}catch(e){}
-    session=null;localStorage.removeItem('xr_authok');if(rt){try{sb.removeChannel(rt);}catch(e){}rt=null;}
+    session=null;localStorage.removeItem('xr_authok');localStorage.removeItem('xr_me');if(rt){try{sb.removeChannel(rt);}catch(e){}rt=null;}
     // 🧹 پاک‌سازی کش محلی هنگام خروج تا کاربر بعدی/حذف‌شده داده قبلی را نبیند
     recs={};queue=[];localStorage.removeItem('xr_data');localStorage.removeItem('xr_dataz');localStorage.removeItem('xr_q');
     try{_idbSet('recs',null);}catch(e){}
@@ -5749,7 +5808,7 @@ function ssiCommit(){
   links.forEach(g=>{const v=recs[g.link];if(!v||v.del)return;v.d.sepkey=g.key;v.d.sepno=g.num;v.d.septype=g.stype;v.u=NOW;queue.push(v.id);
     const c=recs[(v.d.customer&&v.d.customer[0])||''];if(c&&!c.del&&!String(c.d.code||'').trim()&&g.cust&&!cByCode[g.cust]){c.d.code=g.cust;c.u=NOW;queue.push(c.id);cByCode[g.cust]=c.id;}
     nLink++;});
-  try{const mo=recs[MO]||{id:MO,e:'_opts',d:{}};mo.d={...mo.d,_sepTypes:S.tmap,_sepSale:{d0:S.d0,d1:S.d1,t:NOW}};mo.u=NOW;recs[MO]=mo;queue.push(MO);}catch(e){}
+  try{if(isAdmin()){const mo=recs[MO]||{id:MO,e:'_opts',d:{}};mo.d={...mo.d,_sepTypes:S.tmap,_sepSale:{d0:S.d0,d1:S.d1,t:NOW}};mo.u=NOW;recs[MO]=mo;queue.push(MO);}}catch(e){} // 🔐 تنظیمات فقط توسط ادمین نوشته می‌شود (سرور نوشتنِ غیرادمین را رد می‌کند)
   try{_invLineIdx=null;}catch(e){}
   invalidateByE();saveLocal();saveQ();flush();impClose();render();
   alert('✅ ورود فروش سپیدار انجام شد:\n🧾 '+nNew.toLocaleString('fa-IR')+' فاکتور فروش جدید\n🔗 '+nLink.toLocaleString('fa-IR')+' فاکتورِ موجود به سپیدار وصل شد'+(S.gap.length?'\n⚠️ '+S.gap.length.toLocaleString('fa-IR')+' فاکتورِ برنامه معادلی در سپیدار ندارد — «🩺 سلامت داده» را ببین':''));
@@ -5861,6 +5920,12 @@ function datahealthHTML(){
     <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">همهٔ کنترل‌های کیفیت داده در یک صفحه. تا وقتی ردیف‌های قرمز صفر نشده‌اند، سود، بهای تمام‌شده و ارزش انبار قابل اتکا نیستند.</p>
     <div class="comp"><div class="chip">مورد بحرانی: <b style="color:${bad?'var(--bad)':'var(--ok)'}">${F(bad)}</b></div><div class="chip">مورد هشدار: <b style="color:${warn?'var(--warn)':'var(--ok)'}">${F(warn)}</b></div>
       <div class="chip">🔒 دوره: <b>${L?'بسته تا '+esc(iso2jstr(L)):'باز'}</b></div><div class="chip">⚖️ روش بها: <b>میانگین موزون</b></div></div></div>
+    <div class="sec" style="border-inline-start:3px solid ${minVer()>=APP_VER?'var(--ok)':'var(--warn)'}"><h3>🔐 حداقل نسخهٔ مجاز</h3>
+      <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">قاعده‌های تازه (قفل دوره، کسب‌وکار و فروشندهٔ اجباری، دسترسی در حالت آفلاین) فقط در نسخه‌های جدید هستند. دستگاهی که نسخهٔ قدیمی دارد همهٔ آن‌ها را دور می‌زند. با این قفل، نسخهٔ قدیمی دیگر نمی‌تواند روی سرور ثبت کند و از کاربر می‌خواهد به‌روز شود.</p>
+      <div class="comp" style="margin-bottom:8px"><div class="chip">نسخهٔ این دستگاه: <b>${verFa(APP_VER)}</b></div><div class="chip">حداقل نسخهٔ مجاز: <b style="color:${minVer()?'var(--ok)':'var(--warn)'}">${minVer()?verFa(minVer()):'بدون قفل'}</b></div></div>
+      <div class="tools" style="margin:0">${minVer()<APP_VER?`<button class="btn sm" onclick="minVerSet(${APP_VER})">🔐 فقط نسخهٔ ${verFa(APP_VER)} و بالاتر اجازهٔ ثبت داشته باشد</button>`:''}
+        ${minVer()?`<button class="btn gh sm" onclick="minVerSet(0)">🔓 برداشتن قفل نسخه</button>`:''}
+        <button class="btn gh sm" onclick="verGuardTest()">🧪 آزمایش گاردِ سرور</button></div></div>
     <div class="sec"><div class="tblwrap"><table style="font-size:12.5px"><thead><tr><th style="text-align:right">بخش</th><th style="text-align:right">کنترل</th><th>تعداد</th><th></th></tr></thead><tbody>
     ${rows.map(r=>`<tr><td style="text-align:right;white-space:nowrap">${r[0]}</td><td style="text-align:right">${esc(r[1])}</td>
       <td style="font-weight:800;color:${r[2]>0?col[r[3]]:'var(--ok)'}">${r[2]>0?F(r[2]):'✓'}</td>
@@ -12633,6 +12698,15 @@ function _invSaveCore(status){
   if(!invDraft.customer||!recs[invDraft.customer]){alert('مشتری فاکتور انتخاب نشده است');return;}
   if(invDraft.seller==='__site')invDraft.seller=siteSellerId(true);
   if(!invDraft.seller||!recs[invDraft.seller]){alert('فروشندهٔ فاکتور انتخاب نشده است.\n\nاگر مشتری مستقیم از سایت خرید کرده، «🌐 سایت (فروش آنلاین)» را انتخاب کن.');return;}
+  { // 🧪 کنترل ورود اشتباه: قیمت صفر، تعداد خیلی بزرگ، تاریخِ دور
+    const _z=valid.filter(l=>!((+l.price||0)>0)).length;
+    if(_z&&invDraft.kind!=='پیش‌فاکتور'&&!confirm(_z.toLocaleString('fa-IR')+' ردیف قیمتِ صفر دارد. اگر هدیه یا گارانتی است ادامه بده؛ وگرنه «لغو» بزن و قیمت را وارد کن.'))return;
+    const _big=valid.filter(l=>(+l.qty||0)>=1000).length;
+    if(_big&&!confirm(_big.toLocaleString('fa-IR')+' ردیف تعدادِ ۱٬۰۰۰ یا بیشتر دارد. درست است؟'))return;
+    const _d0=String(dNorm(invDraft.vdate)||invDraft.vdate||today()).slice(0,10),_t=today();
+    const _dd=Math.round((new Date(_d0+'T00:00:00Z')-new Date(_t+'T00:00:00Z'))/864e5);
+    if(!invDraft._editId&&(_dd>3||_dd<-45)&&!confirm('تاریخ این فاکتور '+iso2jstr(_d0)+' است ('+Math.abs(_dd).toLocaleString('fa-IR')+' روز '+(_dd>0?'بعد از':'قبل از')+' امروز). تاریخ درست است؟'))return;
+  }
   { // 🔒 دورهٔ بسته
     const _nd=String(dNorm(invDraft.vdate)||invDraft.vdate||today()).slice(0,10);
     const _od=invDraft._editId&&recs[invDraft._editId]?String(ds(recs[invDraft._editId].d.date)||'').slice(0,10):'';
@@ -24765,7 +24839,7 @@ function saveRec(){
 /* 🗑 حذف گروهی — همه رکوردهای فیلترشده‌ی فعلیِ لیست را یکجا حذف می‌کند */
 function bulkDel(e){
   const ids=window._listIds||[];
-  const dels=ids.filter(id=>recs[id]&&!recs[id].del&&can('d',e,recs[id]));
+  const dels=delGuard(e,ids.filter(id=>recs[id]&&!recs[id].del&&can('d',e,recs[id])));
   if(!dels.length){alert('چیزی برای حذف نیست یا اجازه حذف ندارید');return;}
   const n=dels.length;
   const scope=(view.q||'').trim()||Object.values(view.cf||{}).some(Boolean)||view.flt||gBiz()?'فیلترشده‌ی فعلی':'همه';
@@ -24774,7 +24848,7 @@ function bulkDel(e){
   const now=Date.now();
   dels.forEach(id=>{const r=recs[id];
     if(AUDIT_ENTS.includes(e))r.d._log=(r.d._log||[]).concat([{t:now,by:myEmail(),c:['🗑 حذف گروهی']}]).slice(-40);
-    r.del=true;r.u=now;queue.push(id);});
+    r.del=true;r.u=now;queue.push(id);delCascade(e,id,now);});
   invalidateByE();saveLocal();saveQ();flush();
   view.page=0;render();
   alert('✅ '+n.toLocaleString('fa-IR')+' رکورد حذف شد');
@@ -24816,13 +24890,13 @@ function bulkDelSel(e){ // گام ۱: نمایش تأیید داخل خود صف
 }
 window.bulkDelSelGo=function(e){ // گام ۲: حذف واقعی
   view.selConfirm=0;
-  const dels=Object.keys(view.sel||{}).filter(id=>recs[id]&&!recs[id].del&&can('d',e,recs[id]));
+  const dels=delGuard(e,Object.keys(view.sel||{}).filter(id=>recs[id]&&!recs[id].del&&can('d',e,recs[id])));
   if(!dels.length){render();return;}
   const n=dels.length;
   const now=Date.now();
   dels.forEach(id=>{const r=recs[id];
     if(AUDIT_ENTS.includes(e))r.d._log=(r.d._log||[]).concat([{t:now,by:myEmail(),c:['🗑 حذف گروهی (انتخابی)']}]).slice(-40);
-    r.del=true;r.u=now;queue.push(id);});
+    r.del=true;r.u=now;queue.push(id);delCascade(e,id,now);});
   view.selMode=false;view.sel={};
   invalidateByE();saveLocal();saveQ();flush();
   view.page=0;render();
@@ -25022,9 +25096,26 @@ window.rtCompliance=rtCompliance;window.rtaskBrief=rtaskBrief;window.rtIsDue=rtI
 
 window.bulkSelStart=bulkSelStart;window.bulkSelCancel=bulkSelCancel;window.bulkSelToggle=bulkSelToggle;
 window.bulkSelAll=bulkSelAll;window.bulkSelNone=bulkSelNone;window.bulkDelSel=bulkDelSel;window.selBarHTML=selBarHTML;
+/* 🧷 v3.73 — یکپارچگی حذف: دادهٔ پایه‌ای که در سندی استفاده شده حذف نمی‌شود؛ با حذف فاکتور، ردیف‌هایش هم حذف می‌شود (قبلاً «ردیفِ بی‌صاحب» می‌ماند) */
+const REF_GUARD={product:1,customer:1,crm:1,whouse:1,hr:1,business:1,company:1,orgunit:1};
+function refUse(idSet){const use={},fk={};
+  Object.entries(E).forEach(([e2,def])=>(def.f||[]).forEach(f=>{if(f.t===REL)(fk[e2]||(fk[e2]=[])).push(f.k);}));
+  for(const id in recs){const x=recs[id];if(!x||x.del||!x.d||!fk[x.e]||idSet.has(id))continue;
+    fk[x.e].forEach(k=>{const v=x.d[k];if(Array.isArray(v))v.forEach(y=>{if(idSet.has(y))use[y]=(use[y]||0)+1;});});}
+  return use;}
+function delGuard(e,ids){
+  if(!REF_GUARD[e]||!ids.length)return ids;
+  const use=refUse(new Set(ids));const blocked=ids.filter(id=>use[id]);
+  if(blocked.length)alert('⛔ '+blocked.length.toLocaleString('fa-IR')+' مورد در اسناد دیگر (فاکتور، رسید، …) استفاده شده و حذف نمی‌شود'+(blocked.length===1?' — «'+((recs[blocked[0]].d.title)||'')+'» در '+use[blocked[0]].toLocaleString('fa-IR')+' سند.':'.')+'\n\nاگر تکراری است، به‌جای حذف از «ادغام» استفاده کن تا اسنادش منتقل شود.');
+  return ids.filter(id=>!use[id]);}
+function delCascade(e,id,now){
+  try{const L=e==='invoice'?invLinesOf(id):e==='purchinv'?pinvLinesOf(id):[];
+    L.slice().forEach(l=>{l.del=true;l.u=now;queue.push(l.id);});}catch(_e){}}
 function delRec(){
   if(!can('d',cur.e,recs[cur.id])){alert('اجازه حذف ندارید');return;}
+  if(!delGuard(cur.e,[cur.id]).length)return;
   if(!confirm('حذف شود؟'))return;
+  delCascade(cur.e,cur.id,Date.now());
   if(AUDIT_ENTS.includes(cur.e))cur.d._log=(cur.d._log||[]).concat([{t:Date.now(),by:myEmail(),c:['🗑 حذف رکورد']}]).slice(-40);
   cur.del=true;cur.u=Date.now();const e=cur.e,id=cur.id;put(cur);closeModal();
   if(view.type==='rec'&&view.id===id)go('list',e);
@@ -25419,7 +25510,7 @@ function pomoReset(){clearInterval(pomo.iv);pomo.run=false;pomo.mode='focus';pom
 
 /* ================= BOOT ================= */
 (async()=>{
-  await loadLocal();aiRestoreDir();render();fillLoginForm();checkDraft();
+  await loadLocal();aiRestoreDir();render();fillLoginForm();checkDraft();try{verCheck();}catch(e){}
   if(cfg.url&&cfg.key){
     const ok=await initSupabase().catch(()=>false);
     if(ok){try{await handleRecovery();}catch(e){} try{flush();}catch(e){} await pullAll();bootstrapAdmin();subscribeRT();flush();whoami();render();}
