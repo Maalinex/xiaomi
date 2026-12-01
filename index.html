@@ -454,11 +454,11 @@ details[data-srsec] > summary:hover{background:var(--bg3,rgba(0,0,0,.06));border
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.67</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.68</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.67</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.68</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -5259,6 +5259,112 @@ function cpOptions(cands,sell){ // فهرست کالاهای اصلی برای �
     +(cands.length?`<optgroup label="✅ پیشنهاد (کد در مشخصات کالا پیدا شد)">${cands.map(p=>`<option value="${p.id}" ${cands.length===1?'selected':''}>${lab(p)}</option>`).join('')}</optgroup>`:'')
     +(hungry.length?`<optgroup label="⚠️ فروش دارند ولی هیچ خریدی ندارند">${hungry.map(p=>`<option value="${p.id}">${lab(p)} — فروش ${(S.sell[p.id]||0).toLocaleString('fa-IR')}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="همهٔ کالاها">${rest.map(p=>`<option value="${p.id}">${lab(p)}</option>`).join('')}</optgroup>`;
+}
+/* ═══ 🩺 v3.68 — سلامت داده: همهٔ کنترل‌های کیفیت در یک صفحه + رفع موارد باقی‌مانده ═══ */
+function orphanLines(){const out=[];
+  for(const id in recs){const l=recs[id];if(!l||l.del||!l.d)continue;
+    const pk=l.e==='invline'?'invoice':l.e==='purchline'?'purchinv':'';if(!pk)continue;
+    const par=recs[(Array.isArray(l.d[pk])&&l.d[pk][0])||''];if(!par||par.del)out.push(l);}
+  return out;}
+function orphanFix(){
+  if(!isAdmin())return;const L=orphanLines();if(!L.length)return;
+  if(!confirm(L.length.toLocaleString('fa-IR')+' ردیف، فاکتور/سندِ مادرشان حذف شده ولی خودشان مانده‌اند (در موجودی و بها اثر ندارند ولی داده را شلوغ می‌کنند). حذف شوند؟'))return;
+  const NOW=Date.now();L.forEach(l=>{l.del=true;l.u=NOW;queue.push(l.id);});
+  invalidateByE();saveLocal();saveQ();flush();render();
+}
+window.orphanFix=orphanFix;
+/* مشتری تکراری: فقط وقتی نام یکی است «و» کد/موبایل/شناسهٔ ملیِ یکسان دارند (نامِ تنها کافی نیست — دو نفرِ هم‌نام ادغام نمی‌شوند) */
+function dupCustPlan(){
+  const nm=c=>String(c.d.title||'').replace(/\s+/g,' ').trim().toLowerCase();
+  const dg=v=>faNum(String(v||'')).replace(/\D/g,'');
+  const g={};let nameOnly=0;const byName={};
+  for(const id in recs){const c=recs[id];if(!c||c.del||c.e!=='customer'||!c.d)continue;const n=nm(c);if(!n)continue;
+    byName[n]=(byName[n]||0)+1;
+    const mob=dg(c.d.mobile).slice(-10),nat=dg(c.d.natid),code=String(c.d.code||'').trim();
+    const bz=(Array.isArray(c.d.biz)&&c.d.biz[0])||'';
+    [mob.length>=10?'m:'+mob:'',nat.length>=8?'n:'+nat:'',code?'c:'+code+'|'+bz:''].filter(Boolean).forEach(k=>{(g[n+'§'+k]||(g[n+'§'+k]=[])).push(c);});}
+  const seen=new Set(),groups=[];
+  Object.values(g).forEach(v=>{const u=v.filter(c=>!seen.has(c.id));if(u.length<2)return;u.forEach(c=>seen.add(c.id));
+    const sc=c=>Object.values(c.d).filter(x=>x!=null&&x!==''&&!(Array.isArray(x)&&!x.length)).length*10-(c.c||c.u||0)/1e13;
+    const s2=u.slice().sort((a,b)=>sc(b)-sc(a));groups.push({keep:s2[0],drop:s2.slice(1)});});
+  Object.values(byName).forEach(n=>{if(n>1)nameOnly++;});
+  return {groups,extra:groups.reduce((a,x)=>a+x.drop.length,0),nameOnly};
+}
+function dupCustRun(){
+  if(!isAdmin())return;const P=dupCustPlan();if(!P.groups.length)return;
+  if(!confirm(P.extra.toLocaleString('fa-IR')+' مشتریِ تکراری (نام یکسان + کد/موبایل/شناسهٔ ملیِ یکسان) در پروندهٔ اصلی‌شان ادغام شوند؟ فاکتورها، لیدها و دریافت‌ها به پروندهٔ باقی‌مانده منتقل می‌شود.\n\n⚠️ برگشت ندارد — پشتیبان گرفته‌ای؟'))return;
+  const relK={};Object.entries(E).forEach(([e2,def])=>(def.f||[]).forEach(f=>{if(f.t===REL&&f.r==='customer')(relK[e2]||(relK[e2]=[])).push(f.k);}));
+  const NOW=Date.now(),map={};let moved=0;
+  P.groups.forEach(G=>{const r=G.keep;G.drop.forEach(t=>{map[t.id]=r.id;
+    Object.keys(t.d).forEach(k=>{if(k==='_by')return;const v=r.d[k];if((v==null||v===''||(Array.isArray(v)&&!v.length))&&t.d[k]!=null&&t.d[k]!=='')r.d[k]=t.d[k];});});
+    r.u=NOW;queue.push(r.id);});
+  for(const id in recs){const x=recs[id];if(!x||x.del||!x.d||!relK[x.e])continue;let ch=false;
+    relK[x.e].forEach(k=>{const ids=Array.isArray(x.d[k])?x.d[k]:[];if(ids.some(y=>map[y])){x.d[k]=[...new Set(ids.map(y=>map[y]||y))];ch=true;}});
+    if(ch){x.u=NOW;queue.push(id);moved++;}}
+  Object.keys(map).forEach(id=>{const t=recs[id];t.del=true;t.u=NOW;queue.push(id);});
+  invalidateByE();saveLocal();saveQ();flush();render();
+  alert('✅ '+P.extra.toLocaleString('fa-IR')+' مشتری تکراری ادغام و '+moved.toLocaleString('fa-IR')+' سند منتقل شد.');
+}
+window.dupCustRun=dupCustRun;
+function datahealthHTML(){
+  if(!isAdmin())return '<div class="empty">این بخش فقط برای ادمین است</div>';
+  const F=n=>(+n||0).toLocaleString('fa-IR');const T=(fn,d)=>{try{return fn();}catch(e){return d;}};
+  const cp=T(()=>cpPlan(),{noCost:[],over:[],zero:[],temps:[]});
+  const dp=T(()=>dupProdPlan(''),{extra:0}),dop=T(()=>dupOpenPlan(),[]),sm=T(()=>bizSmartPlan(),{nDoc:0,nLine:0});
+  const nb=T(()=>bizFixScan().filter(x=>['invoice','invline','purchinv','purchline','product'].includes(x.e)).reduce((a,x)=>a+x.n,0),0);
+  const orp=T(()=>orphanLines().length,0),dc=T(()=>dupCustPlan(),{extra:0,nameOnly:0});
+  const dn=T(()=>serDups('invoice','title').length+serDups('purchinv','title').length,0);
+  let noLines=0,mv=0;T(()=>{const has={};for(const id in recs){const l=recs[id];if(l&&!l.del&&l.e==='invline'&&l.d&&l.d.invoice)has[l.d.invoice[0]]=1;}
+    for(const id in recs){const v=recs[id];if(!v||v.del||!v.d)continue;
+      if(v.e==='invoice'&&v.d.status!=='باطل'&&!has[id])noLines++;
+      if(v.e==='whmove'&&!(Array.isArray(v.d.from)&&v.d.from.length)&&(v.d.status||'')!==WH_MVST[2])mv++;}},0);
+  const rej=T(()=>Object.keys(rejected).filter(id=>recs[id]&&!recs[id].del).length,0),pend=T(()=>new Set(queue).size,0);
+  const L=lockDate();
+  const rows=[
+    ['🔄 سینک','اسنادی که سرور نپذیرفته',rej,'bad',"go('syncfix')",'مشاهده و ارسال دوباره'],
+    ['🔄 سینک','در صف ارسال به سرور (روی این دستگاه)',pend,'warn',"go('diag')",'بررسی اتصال'],
+    ['📦 کالا','کالای تکراریِ هم‌نام',dp.extra,'bad',"go('costchk')",'ادغام'],
+    ['📦 کالا','کالای موقتِ ورود رسید',cp.temps.length,'bad',"go('costchk')",'ادغام'],
+    ['🧮 بها','سند «موجودی اول دوره» دوبار واردشده',dop.length,'bad',"go('costchk')",'باطل‌کردن تکراری'],
+    ['🧮 بها','کالای فروخته‌شدهٔ بدون هیچ خرید',cp.noCost.length,'bad',"go('costchk')",'مشاهده'],
+    ['🧮 بها','کالای فروخته‌شده بیش از خرید',cp.over.length,'warn',"go('costchk')",'مشاهده'],
+    ['🧮 بها','ردیف رسید با فی صفر',cp.zero.length,'bad',"go('costchk')",'مشاهده'],
+    ['🏢 کسب‌وکار','فاکتور/ردیف/کالای بدون کسب‌وکار',nb,'bad',"go('bizfix')",'انتساب هوشمند'],
+    ['🧾 فاکتور','فاکتور بدون فروشنده'+(gBiz()&&recs[gBiz()]?' (کسب‌وکار فعال)':''),T(()=>sellerNeed(),0),'warn',"go('costchk')",'ثبت «سایت»'],
+    ['🧾 فاکتور','فاکتور با «دستهٔ» قدیمی (تفکیک‌نشده)',T(()=>invCatNeed(),0),'warn',"go('costchk')",'تفکیک'],
+    ['🧾 فاکتور','شمارهٔ سند تکراری',dn,'bad',"go('docno')",'اصلاح شماره'],
+    ['🧾 فاکتور','فاکتور بدون هیچ ردیف',noLines,'warn',"go('invhealth')",'مشاهده'],
+    ['🧾 فاکتور','ردیفِ بی‌صاحب (سندِ مادر حذف شده)',orp,'warn',"orphanFix()",'حذف ردیف‌ها'],
+    ['👥 مشتری','مشتری تکراریِ قطعی (نام + کد/موبایل یکسان)',dc.extra,'warn',"dupCustRun()",'ادغام'],
+    ['🏬 انبار','انتقال بدون انبار مبدأ (بی‌اثر در موجودی)',mv,'info',"go('list','whmove')",'مشاهده'],
+  ];
+  const bad=rows.filter(r=>r[2]>0&&r[3]==='bad').length,warn=rows.filter(r=>r[2]>0&&r[3]==='warn').length;
+  const col={bad:'var(--bad)',warn:'var(--warn)',info:'var(--tx2)'};
+  let h=`<div class="sec" style="border-inline-start:3px solid ${bad?'var(--bad)':warn?'var(--warn)':'var(--ok)'}"><h3>🩺 سلامت داده</h3>
+    <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">همهٔ کنترل‌های کیفیت داده در یک صفحه. تا وقتی ردیف‌های قرمز صفر نشده‌اند، سود، بهای تمام‌شده و ارزش انبار قابل اتکا نیستند.</p>
+    <div class="comp"><div class="chip">مورد بحرانی: <b style="color:${bad?'var(--bad)':'var(--ok)'}">${F(bad)}</b></div><div class="chip">مورد هشدار: <b style="color:${warn?'var(--warn)':'var(--ok)'}">${F(warn)}</b></div>
+      <div class="chip">🔒 دوره: <b>${L?'بسته تا '+esc(iso2jstr(L)):'باز'}</b></div><div class="chip">⚖️ روش بها: <b>میانگین موزون</b></div></div></div>
+    <div class="sec"><div class="tblwrap"><table style="font-size:12.5px"><thead><tr><th style="text-align:right">بخش</th><th style="text-align:right">کنترل</th><th>تعداد</th><th></th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td style="text-align:right;white-space:nowrap">${r[0]}</td><td style="text-align:right">${esc(r[1])}</td>
+      <td style="font-weight:800;color:${r[2]>0?col[r[3]]:'var(--ok)'}">${r[2]>0?F(r[2]):'✓'}</td>
+      <td>${r[2]>0?`<button class="btn gh sm" onclick="${r[4]}">${r[5]}</button>`:''}</td></tr>`).join('')}
+    </tbody></table></div>
+    ${dc.nameOnly?`<p style="font-size:11px;color:var(--tx2);margin-top:6px">${F(dc.nameOnly)} نامِ مشتری بیش از یک بار ثبت شده ولی کد/موبایلِ مشترک ندارند؛ ممکن است دو نفرِ هم‌نام باشند و خودکار ادغام نمی‌شوند.</p>`:''}</div>`;
+  return h;
+}
+window.datahealthHTML=datahealthHTML;
+/* ⏳ نشانِ «هنوز روی سرور نیست» روی صفحهٔ هر سند — کاربر بداند دیگران این سند را نمی‌بینند */
+function unsyncedNote(r){
+  try{
+    if(!cfg.url)return '';
+    const ids=[r.id];
+    if(r.e==='invoice')invLinesOf(r.id).forEach(l=>ids.push(l.id));
+    if(r.e==='purchinv')pinvLinesOf(r.id).forEach(l=>ids.push(l.id));
+    const rj=ids.some(id=>rejected&&rejected[id]),pd=ids.some(id=>queue.includes(id));
+    if(rj)return `<div class="sec" style="border-inline-start:3px solid var(--bad);color:var(--bad);font-size:12.5px">⛔ این سند را سرور نپذیرفته و <b>فقط روی همین دستگاه</b> است؛ کاربرهای دیگر آن را نمی‌بینند. <a style="cursor:pointer;text-decoration:underline" onclick="go('syncfix')">مشاهده و ارسال دوباره</a></div>`;
+    if(pd)return `<div class="sec" style="border-inline-start:3px solid var(--warn);font-size:12.5px">⏳ این سند هنوز به سرور نرسیده و <b>کاربرهای دیگر آن را نمی‌بینند</b>. اگر چند دقیقه همین‌طور ماند، اتصال را بررسی کن: <a style="cursor:pointer;color:var(--ac)" onclick="go('diag')">🩺 بررسی اتصال و سینک</a></div>`;
+  }catch(e){}
+  return '';
 }
 /* ═══ 🧹 v3.65 — پاک‌سازی دادهٔ پایه (یافته‌های بررسی پشتیبان واقعی):
    ۱) کاتالوگ کالا چند بار وارد شده (هر نام ۳ نسخه در دو کسب‌وکار) ⇒ خرید روی یک نسخه، فروش روی نسخهٔ دیگر ⇒ فروش بی‌بها
@@ -14954,6 +15060,7 @@ function nav(){
     <div class="nav-i ${view.type==='backupdash'?'on':''}" onclick="go('backupdash')">💾 پشتیبان‌گیری و بازیابی</div>
     <div class="nav-i ${view.type==='docno'?'on':''}" onclick="go('docno')">🔢 بررسی شمارهٔ اسناد</div>
     <div class="nav-i ${view.type==='invhealth'?'on':''}" onclick="go('invhealth')">🩺 سلامت فاکتورها</div>
+    <div class="nav-i ${view.type==='datahealth'?'on':''}" onclick="go('datahealth')">🩺 سلامت داده</div>
     <div class="nav-i ${view.type==='bizfix'?'on':''}" onclick="go('bizfix')">🏢 رکوردهای بدون کسب‌وکار</div>`;
     else if(!isPending())sys+=`<div class="nav-i ${view.type==='backupdash'?'on':''}" onclick="go('backupdash')">🚨 حالت بحران (تغییرات من)</div>`;
     if(!isPending()&&canView('basedash'))sys+=`<div class="nav-i ${view.type==='basedash'?'on':''}" onclick="go('basedash')">🧰 اطلاعات پایه</div>`;
@@ -15091,6 +15198,7 @@ function render(){
     view.type==='diag'?'🩺 بررسی اتصال و سینک':
     view.type==='costchk'?'🧮 کنترل بهای تمام‌شده':
     view.type==='bizfix'?'🏢 رکوردهای بدون کسب‌وکار':
+    view.type==='datahealth'?'🩺 سلامت داده':
     view.type==='invhealth'?'🩺 سلامت فاکتورها':
     view.type==='docno'?'🔢 بررسی و اصلاح شمارهٔ اسناد':
     view.type==='backupdash'?'💾 پشتیبان‌گیری و بازیابی':
@@ -15209,6 +15317,7 @@ function render(){
     else if(view.type==='aligndash')c.innerHTML=aligndashHTML();
     else if(view.type==='docno')c.innerHTML=isAdmin()?docnoHTML():'<div class="empty">این بخش فقط برای ادمین است</div>';
     else if(view.type==='invhealth')c.innerHTML=isAdmin()?invhealthHTML():'<div class="empty">این بخش فقط برای ادمین است</div>';
+    else if(view.type==='datahealth'){try{c.innerHTML=datahealthHTML();}catch(_e){c.innerHTML='<div class="sec" style="color:var(--bad)">⚠️ '+esc(String(_e&&_e.message||_e))+'</div>';}}
     else if(view.type==='bizfix'){try{c.innerHTML=bizfixHTML();}catch(_e){c.innerHTML='<div class="sec" style="color:var(--bad)">⚠️ '+esc(String(_e&&_e.message||_e))+'</div>';}}
     else if(view.type==='taskboard'){c.innerHTML=taskboardHTML();try{setTimeout(tbInit,0);}catch(_e){}}
     else if(view.type==='taskarch')c.innerHTML=taskarchHTML();
@@ -19507,6 +19616,7 @@ function recHTML(e,id){
   }
   if(e==='bsc'&&r.d.target)chips.push(['مقدار فعلی / هدف',`<b>${fmtN(r.d.current||0)} / ${fmtN(r.d.target)} ${esc(r.d.unit||'')}</b>`]);
   if(chips.length)h+=`<div class="comp" style="margin-bottom:12px">${chips.map(c=>`<div class="chip">${c[0]}: ${c[1]}</div>`).join('')}</div>`;
+  try{h+=unsyncedNote(r);}catch(_e){}
   if(e==='saletarget'){try{h+=tgtAwardHTML(r);}catch(_e){}}
   if(e==='hr'){try{h+=hrIdCardHTML(r);}catch(_e){}try{h+=hrWorkHTML(r);}catch(_e){}}
   if(e==='invoice'){try{h+=invTotalsPanel(r);}catch(_e){}try{h+=invCostPanel(r);}catch(_e){}}
