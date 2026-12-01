@@ -761,11 +761,11 @@ document.addEventListener('DOMContentLoaded',function(){iconizeAll();
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.79</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.80</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.79</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.80</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2517,7 +2517,7 @@ async function bridgeTest(){
 /* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
    ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
    خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
-const APP_VER=379;
+const APP_VER=380;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -3442,6 +3442,7 @@ const VIEWS_ACL=[
  ['smdash','📈 داشبورد فروش'],
  ['invnew','🧾 صدور فاکتور فروش'],
  ['invnewpf','📝 صدور پیش‌فاکتور'],
+ ['webimp','🌐 ورود سفارش‌های سایت (فقط با «نمایش ✅» دیده می‌شود)'],
  ['plreport','💰 سود و زیان فروش'],
  ['distdash','🛵 داشبورد پخش و توزیع'],
  ['loyaldash','💎 باشگاه مشتریان'],
@@ -3625,7 +3626,7 @@ function modAutopostHTML(){
 function drawModcfg(){if(view&&view.type==='modcfg')document.getElementById('content').innerHTML=modcfgHTML();}
 window.openModcfg=openModcfg;window.toggleModule=toggleModule;window.saveBrand=saveBrand;
 const VIEW_GRP={
- smdash:'فروش',invnew:'فروش',invnewpf:'فروش',plreport:'فروش',distdash:'فروش',saleswf:'فروش',purchwf:'کالا و انبار',claimdash:'CRM و مشتریان',wfcenter:'پرسنل و سازمان',orgchart:'پرسنل و سازمان',ucenter:'پرسنل و سازمان',geodash:'CRM و مشتریان',
+ smdash:'فروش',webimp:'فروش',invnew:'فروش',invnewpf:'فروش',plreport:'فروش',distdash:'فروش',saleswf:'فروش',purchwf:'کالا و انبار',claimdash:'CRM و مشتریان',wfcenter:'پرسنل و سازمان',orgchart:'پرسنل و سازمان',ucenter:'پرسنل و سازمان',geodash:'CRM و مشتریان',
  custdash:'CRM و مشتریان',claimdash:'CRM و مشتریان',loyaldash:'CRM و مشتریان',smsdash:'CRM و مشتریان',
  whdash:'کالا و انبار',pudash:'کالا و انبار',supdash:'کالا و انبار',pinvnew:'کالا و انبار',quotenew:'کالا و انبار',
  perfdash:'عملکرد و تارگت',targetdash:'عملکرد و تارگت',aligndash:'عملکرد و تارگت',
@@ -3644,8 +3645,8 @@ function entLevel(e){if(isAdmin())return null;return aclFor().ent[e]||null;} // 
 function fldMode(e,k){if(isAdmin())return null;return aclFor().fld[e+'.'+k]||null;} // hide|read|null
 /* 🎯 «نمایش ✅» صریح روی یک صفحه، دسترسی لازمهٔ همان صفحه را هم می‌دهد
    (صفحهٔ صدور فاکتور بدون دیدن/ساختن فاکتور بی‌معنی است) */
-const VIEW_ENT_SEE={invnew:'invoice',invnewpf:'invoice',saleswf:'invoice',dayinv:'invoice',leaddash:'lead',pinvnew:'purchinv',quotenew:'rfq',settlenew:'settle',claimdash:'claim',purchwf:'preq',cartable:'letter',lvreq:'leave'};
-const VIEW_ENT_CREATE={invnew:'invoice',invnewpf:'invoice',pinvnew:'purchinv',quotenew:'rfq',settlenew:'settle',claimdash:'claim',purchwf:'preq',lvreq:'leave'};
+const VIEW_ENT_SEE={webimp:'invoice',invnew:'invoice',invnewpf:'invoice',saleswf:'invoice',dayinv:'invoice',leaddash:'lead',pinvnew:'purchinv',quotenew:'rfq',settlenew:'settle',claimdash:'claim',purchwf:'preq',cartable:'letter',lvreq:'leave'};
+const VIEW_ENT_CREATE={webimp:'invoice',invnew:'invoice',invnewpf:'invoice',pinvnew:'purchinv',quotenew:'rfq',settlenew:'settle',claimdash:'claim',purchwf:'preq',lvreq:'leave'};
 function vExplicit(v){if(!authed())return true;if(isPending())return false;const x=(aclFor().views||{})[v];return x==='show';}
 function vImplies(map,e){for(const v in map)if(map[v]===e&&vExplicit(v))return true;return false;}
 function canSee(e){if(isPending())return false;if(!entEnabled(e))return false;if(!isAdmin()&&vImplies(VIEW_ENT_SEE,e))return true;if(!isAdmin()&&E[e]&&grpHidden(E[e].grp))return false;const l=entLevel(e);if(l)return l!=='hide';return !defHidden('ent',e);}
@@ -5818,6 +5819,8 @@ function ssiCommit(){
 }
 window.ssiCommit=ssiCommit;
 /* 🌐 ورود سفارش‌های سایت (خروجی اکسل فروشگاه اینترنتی) — v3.78 */
+/* 👁 فقط ادمین و کسانی که ادمین در «دسترسی‌ها» صریحاً «نمایش ✅» داده می‌بینند؛ برای بقیه پنهان است */
+function wsiCan(){try{if(isPending())return false;return isAdmin()||vExplicit('webimp');}catch(e){return false;}}
 let wsiState=null;
 const WSI_COLS={num:h=>/شماره\s*سفارش/.test(h),items:h=>/نام\s*کالا/.test(h),feat:h=>/^ویژگی/.test(h),total:h=>/(قیمت|مبلغ)\s*کل/.test(h),ost:h=>/وضعیت\s*سفارش/.test(h),pst:h=>/وضعیت\s*پرداخت/.test(h),pm:h=>/روش\s*پرداخت/.test(h),cname:h=>/نام\s*مشتری/.test(h),mob:h=>/شماره\s*تماس|موبایل/.test(h),city:h=>/شهر/.test(h),addr:h=>/آدرس/.test(h),date:h=>/تاریخ/.test(h)};
 function wsiTxt(x){return faNum(String(x==null?'':x)).replace(/ي/g,'ی').replace(/ك/g,'ک').replace(/‌/g,' ').replace(/\s+/g,' ').trim();}
@@ -5887,6 +5890,7 @@ function wsiEval(){
       if(best){used.add(best.v.id);o.state='link';o.link=best.v.id;}});});
 }
 function wsiOpen(){
+  if(!wsiCan()){alert('این بخش برای شما فعال نیست');return;}
   if(!can('c','invoice')){alert('سطح دسترسی شما اجازهٔ ثبت فاکتور فروش را نمی‌دهد');return;}
   wsiState=null;const el=document.getElementById('imp');
   el.innerHTML=`<div style="display:flex;align-items:center;gap:8px"><b style="font-size:14px">🌐 ورود سفارش‌های سایت</b>
@@ -6302,7 +6306,7 @@ function costchkHTML(){
   if(!canSeeCost())return '<div class="empty">این بخش فقط برای ادمین و دسترسی «گزارش سود و زیان» است</div>';
   const P=cpPlan();const F=n=>(+n||0).toLocaleString('fa-IR');
   const autoN=P.temps.filter(x=>x.auto).length;
-  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button><button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button><button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
+  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button>${wsiCan()?'<button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button>':''}<button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
     <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">بهای هر فروش از رسیدِ خریدِ <b>همان کالا</b> می‌آید. اگر رسید انبار روی یک کالا و فاکتور فروش روی کالای دیگری نشسته باشد، فروش «بی‌بها» می‌شود و سود غلط درمی‌آید. این صفحه همهٔ این موارد را پیدا می‌کند و با یک کلیک درستشان می‌کند.</p>
     <div class="comp">
       <div class="chip">🧩 کالای موقت از ورود رسید: <b style="color:${P.temps.length?'var(--bad)':'var(--ok)'}">${F(P.temps.length)}</b></div>
@@ -6823,7 +6827,7 @@ function impcenterHTML(){
     <label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-bottom:6px"><input type="checkbox" id="sepMaster" checked style="width:16px;height:16px">به‌روزرسانی اطلاعات پایه از فایل‌های «طرف حساب» و «الگوی کالا» (مشتری/تأمین‌کننده/کالا — سند مالی نیستند)</label>
     <div id="sepPrev"></div></div>`;
   if(can('c','purchinv'))h+=`<div class="sec" style="border-inline-start:3px solid var(--ok)"><h3>🧾 ورود فاکتور خرید از اکسل سپیدار (رسید انبار)
-    <span style="flex:1"></span><button class="btn gh sm" onclick="go('costchk')">🧮 کنترل بهای تمام‌شده</button><button class="btn sm" onclick="spiOpen()">📂 شروع ورود</button><button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button><button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button></h3>
+    <span style="flex:1"></span><button class="btn gh sm" onclick="go('costchk')">🧮 کنترل بهای تمام‌شده</button><button class="btn sm" onclick="spiOpen()">📂 شروع ورود</button>${wsiCan()?'<button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button>':''}<button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button></h3>
     <p style="font-size:12px;color:var(--tx2);line-height:2">خروجی اکسل «رسید انبار» سپیدار را <b>همان‌طور که هست</b> بارگذاری کن. هر رسیدِ خرید یک فاکتور خرید می‌شود: تامین‌کننده، انبار، کالا و قیمت سر جای خودشان می‌نشینند و کرایه حمل جدا و به‌نام حمل‌کننده ثبت می‌شود. رسیدی که قبلاً وارد شده، با بارگذاری دوباره تکرار نمی‌شود.</p></div>`;
   if(isAdmin())h+=`<div class="sec" style="border-inline-start:3px solid var(--warn)"><h3>📦 ورود گردش انبار (رسید انبار سپیدار — قالب قدیمی CSV)
     <span style="flex:1"></span><button class="btn gh sm" onclick="whImpFixDupes()" title="کالاهای تکراری که ایمپورت قبلی ساخته را به کالاهای اصلی ادغام می‌کند">🧹 اصلاح کالاهای تکراری</button><button class="btn gh sm" onclick="whImpFixSups()" title="تأمین‌کننده‌های جایگزین ایمپورت را با کد سپیدار به تأمین‌کننده‌های اصلی ادغام و فاکتورها را وصل می‌کند">🏭 اصلاح تأمین‌کننده‌ها</button><button class="btn sm" onclick="whImpOpen()">📂 شروع ورود</button></h3>
@@ -15106,6 +15110,7 @@ function bizMenuHTML(){
   h+=sec('💼 مدیریت فروش',
     it('smdash','📈 داشبورد فروش',"go('smdash')",canSee('invoice')&&canView('smdash'))
     +it('invnew','🧾 صدور فاکتور فروش',"invDraft=null;go('invnew')",canSee('invoice')&&can('c','invoice')&&canView('invnew'))
+    +it('webimp','🌐 ورود سفارش‌های سایت',"wsiOpen()",wsiCan()&&can('c','invoice'))
     +it('plreport','💰 سود و زیان فروش',"go('plreport')",canSee('invoice')&&canView('plreport'))
     +it('costchk','🧮 کنترل بهای تمام‌شده',"go('costchk')",canSee('invoice')&&canSeeCost())
     +it('targetdash','🎯 پایش تارگت فروش',"go('targetdash')",canSee('saletarget')&&canView('targetdash'))
@@ -15281,6 +15286,7 @@ function wsMenu(g){
     (canSee('invoice')&&can('c','invoice')&&(canView('invnew')||canView('invnewpf'))?(()=>{const _pf=view.type==='invnew'&&((typeof invDraft!=='undefined'&&invDraft)?invDraft.kind==='پیش‌فاکتور':!!window._invPf);
       return (canView('invnewpf')?`<div class="nav-i ${view.type==='invnew'&&_pf?'on':''}" onclick="invDraft=null;window._invPf=1;go('invnew')">📝 صدور پیش‌فاکتور</div>`:'')+
       (canView('invnew')?`<div class="nav-i ${view.type==='invnew'&&!_pf?'on':''}" onclick="invDraft=null;window._invPf=0;go('invnew')">🧾 صدور فاکتور فروش</div>`:'');})():'')+
+    (wsiCan()&&can('c','invoice')?`<div class="nav-i" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</div>`:'')+
     (canSee('invoice')?`<div class="nav-i ${(view.type==='list'&&view.e==='invoice')?'on':''}" onclick="invGo(INV_KIND_SALE)">🧾 فهرست فاکتورها<span class="c">${invKindCount(INV_KIND_SALE).toLocaleString('fa-IR')}</span></div>`:'')+
     (canSee('invoice')&&canView('dayinv')?`<div class="nav-i ${view.type==='dayinv'?'on':''}" onclick="go('dayinv')">🗓 فاکتورهای روز</div>`:'')+
     (canSee('invoice')&&canView('plreport')?`<div class="nav-i ${view.type==='plreport'?'on':''}" onclick="go('plreport')">💰 سود و زیان فروش</div>`:'')+
