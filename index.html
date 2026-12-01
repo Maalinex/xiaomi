@@ -454,11 +454,11 @@ details[data-srsec] > summary:hover{background:var(--bg3,rgba(0,0,0,.06));border
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.64</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.65</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.64</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.65</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -5188,6 +5188,80 @@ function cpOptions(cands,sell){ // فهرست کالاهای اصلی برای �
     +(hungry.length?`<optgroup label="⚠️ فروش دارند ولی هیچ خریدی ندارند">${hungry.map(p=>`<option value="${p.id}">${lab(p)} — فروش ${(S.sell[p.id]||0).toLocaleString('fa-IR')}</option>`).join('')}</optgroup>`:'')
     +`<optgroup label="همهٔ کالاها">${rest.map(p=>`<option value="${p.id}">${lab(p)}</option>`).join('')}</optgroup>`;
 }
+/* ═══ 🧹 v3.65 — پاک‌سازی دادهٔ پایه (یافته‌های بررسی پشتیبان واقعی):
+   ۱) کاتالوگ کالا چند بار وارد شده (هر نام ۳ نسخه در دو کسب‌وکار) ⇒ خرید روی یک نسخه، فروش روی نسخهٔ دیگر ⇒ فروش بی‌بها
+   ۲) «موجودی اول دوره» دو بار وارد شده (ورود قدیمی + ورود اکسل) ⇒ موجودی و لایهٔ بهای دوبرابر ═══ */
+function dupTitleKey(p){return String(p.d.title||'').replace(/\s+/g,' ').trim().toLowerCase();}
+function dupProdPlan(target){
+  const refs={};const relK={};
+  Object.entries(E).forEach(([e2,def])=>(def.f||[]).forEach(f=>{if(f.t===REL&&f.r==='product')(relK[e2]||(relK[e2]=[])).push(f.k);}));
+  for(const id in recs){const x=recs[id];if(!x||x.del||!x.d||!relK[x.e])continue;relK[x.e].forEach(k=>relIds(x,k).forEach(pid=>{refs[pid]=(refs[pid]||0)+1;}));}
+  const g={};cpAllProds().forEach(p=>{const k=dupTitleKey(p);if(k)(g[k]||(g[k]=[])).push(p);});
+  const groups=[];let extra=0,skipped=0;
+  Object.values(g).forEach(v=>{if(v.length<2)return;
+    const skus=[...new Set(v.map(p=>cpNorm(p.d.sku)).filter(Boolean))];
+    if(skus.length>1){skipped++;return;} // نام یکی، کد متفاوت = دو کالای واقعاً متفاوت
+    const sc=p=>(target&&relIds(p,'biz').includes(target)?1e9:0)+(cpNorm(p.d.sku)?1e6:0)+(refs[p.id]||0)*10-(p.c||p.u||0)/1e13;
+    const s2=v.slice().sort((a,b)=>sc(b)-sc(a));
+    groups.push({keep:s2[0],drop:s2.slice(1)});extra+=s2.length-1;});
+  return {groups,extra,skipped,relK};
+}
+function dupProdRun(){
+  if(!isAdmin()){alert('این کار فقط توسط ادمین انجام می‌شود');return;}
+  const sel=document.getElementById('dup_biz');const target=(sel&&sel.value)||'';
+  const P=dupProdPlan(target);if(!P.groups.length){alert('کالای هم‌نامِ تکراری پیدا نشد');return;}
+  if(!confirm(P.groups.length.toLocaleString('fa-IR')+' نام کالا هر کدام چند نسخه دارند. از هر نام یک نسخه می‌ماند و '+P.extra.toLocaleString('fa-IR')+' نسخهٔ اضافه حذف می‌شود؛ همهٔ رسیدها، فاکتورها و اسنادشان به نسخهٔ باقی‌مانده منتقل می‌شود.'+(target&&recs[target]?'\n\nکالاهای باقی‌مانده در کسب‌وکار «'+(recs[target].d.title||'')+'» قرار می‌گیرند.':'')+'\n\n⚠️ این کار برگشت ندارد — اگر پشتیبان نگرفته‌ای «لغو» بزن و اول پشتیبان بگیر.'))return;
+  const NOW=Date.now();const map={};let moved=0;
+  P.groups.forEach(G=>{const r=G.keep;let ch=false;
+    G.drop.forEach(t=>{map[t.id]=r.id;
+      Object.keys(t.d).forEach(k=>{if(k==='biz'||k==='_by')return;const v=r.d[k];if((v==null||v===''||(Array.isArray(v)&&!v.length))&&t.d[k]!=null&&t.d[k]!==''){r.d[k]=t.d[k];ch=true;}});
+      t.del=true;t.u=NOW;queue.push(t.id);});
+    if(target&&recs[target]&&!relIds(r,'biz').includes(target)){r.d.biz=[target];ch=true;}
+    if(ch){r.u=NOW;queue.push(r.id);}});
+  for(const id in recs){const x=recs[id];if(!x||x.del||!x.d||!P.relK[x.e])continue;let ch=false;
+    P.relK[x.e].forEach(k=>{const ids=Array.isArray(x.d[k])?x.d[k]:[];if(ids.some(y=>map[y])){x.d[k]=[...new Set(ids.map(y=>map[y]||y))];ch=true;}}); // ⚠️ خام بخوان: relIds کالای حذف‌شده را نشان نمی‌دهد
+    if(ch){x.u=NOW;queue.push(x.id);moved++;}}
+  try{_cpIdx=null;}catch(e){}
+  invalidateByE();saveLocal();saveQ();flush();render();
+  alert('✅ '+P.extra.toLocaleString('fa-IR')+' کالای تکراری حذف و '+moved.toLocaleString('fa-IR')+' سند به کالای اصلی منتقل شد.');
+}
+/* موجودی اول دورهٔ دوبار واردشده: سندِ قدیمی (بدون کلید سپیدار) که همان شمارهٔ رسید را با سندِ جدید دارد */
+function dupOpenPlan(){
+  const num=t=>{const m=String(t||'').match(/\(رسید\s*([\d۰-۹]+)\)/);return m?faNum(m[1]):'';};
+  const nw={},old=[];
+  for(const id in recs){const r=recs[id];if(!r||r.del||r.e!=='purchinv'||!r.d)continue;
+    if(r.d.status==='باطل'||!/^موجودی اول دوره/.test(String(r.d.title||'')))continue;
+    const n=num(r.d.title);if(!n)continue;
+    if(r.d.sepkey)nw[n]=r;else old.push({r,n});}
+  return old.filter(x=>nw[x.n]).map(x=>({old:x.r,nw:nw[x.n]}));
+}
+function dupOpenRun(){
+  if(!isAdmin()){alert('این کار فقط توسط ادمین انجام می‌شود');return;}
+  const L=dupOpenPlan();if(!L.length)return;
+  if(!confirm(L.length.toLocaleString('fa-IR')+' سند «موجودی اول دوره» دو بار وارد شده است. نسخهٔ قدیمیِ هر کدام «باطل» می‌شود (حذف نمی‌شود و قابل برگرداندن است) تا موجودی و بها دوبار شمرده نشود. ادامه؟'))return;
+  const NOW=Date.now(),me=myEmail();
+  L.forEach(x=>{x.old.d.status='باطل';x.old.d._log=[...(x.old.d._log||[]),{t:NOW,by:me,act:'🧹 باطل شد — تکراریِ «'+(x.nw.d.title||'')+'»'}];x.old.u=NOW;queue.push(x.old.id);});
+  invalidateByE();saveLocal();saveQ();flush();render();
+  alert('✅ '+L.length.toLocaleString('fa-IR')+' سند تکراری باطل شد.');
+}
+window.dupProdRun=dupProdRun;window.dupOpenRun=dupOpenRun;
+function cleanSecHTML(){
+  if(!isAdmin())return '';
+  const F=n=>(+n||0).toLocaleString('fa-IR');
+  let P={groups:[],extra:0,skipped:0},O=[];try{P=dupProdPlan('');}catch(e){}try{O=dupOpenPlan();}catch(e){}
+  if(!P.groups.length&&!O.length)return '';
+  const bl=bizAll();const ic={};for(const id in recs){const v=recs[id];if(v&&!v.del&&v.e==='invoice'&&v.d){const b=(v.d.biz&&v.d.biz[0])||'';if(b)ic[b]=(ic[b]||0)+1;}}
+  const def=gBiz()||(bl.slice().sort((a,b)=>(ic[b.id]||0)-(ic[a.id]||0))[0]||{}).id||'';
+  let h=`<div class="sec" style="border-inline-start:3px solid var(--bad)"><h3>🧹 پاک‌سازی دادهٔ پایه (اول این را انجام بده)</h3>`;
+  if(P.groups.length)h+=`<p style="font-size:12.5px;line-height:2.1"><b>${F(P.groups.length)} نام کالا هر کدام چند نسخه دارند</b> (${F(P.extra)} کالای اضافه). رسید خرید روی یک نسخه و فاکتور فروش روی نسخهٔ دیگر نشسته و برای همین فروش «بی‌بها» می‌شود. با ادغام، از هر نام یک کالا می‌ماند و همهٔ اسناد به آن منتقل می‌شود.${P.skipped?` (${F(P.skipped)} نامِ مشترک با کد متفاوت دست نمی‌خورد.)`:''}</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px"><span style="font-size:12px">کالاهای باقی‌مانده در کسب‌وکار:</span>
+      <select id="dup_biz" style="max-width:220px"><option value="">— تغییر نکند —</option>${bl.map(b=>`<option value="${b.id}" ${b.id===def?'selected':''}>${esc(b.d.title||'')}</option>`).join('')}</select>
+      <button class="btn sm" onclick="dupProdRun()">🔗 ادغام ${F(P.extra)} کالای تکراری</button></div>`;
+  if(O.length)h+=`<p style="font-size:12.5px;line-height:2.1"><b>${F(O.length)} سند «موجودی اول دوره» دو بار وارد شده</b> (یک بار با ورود قدیمی، یک بار با اکسل سپیدار)؛ موجودی و بهای این کالاها دوبرابر حساب می‌شود.</p>
+    <div class="tools" style="margin:0 0 4px"><button class="btn sm" onclick="dupOpenRun()">🧹 باطل‌کردن ${F(O.length)} سند تکراری</button></div>`;
+  h+=`<p style="font-size:11px;color:var(--tx2)">⚠️ قبل از هر دو کار از «پشتیبان‌گیری و بازیابی» پشتیبان بگیر و مطمئن شو همهٔ کاربرها سینک شده‌اند.</p></div>`;
+  return h;
+}
 /* ═══ 🏢 v3.64 — رکوردهای بدون کسب‌وکار: این‌ها «مشترک» حساب می‌شوند و در همهٔ کسب‌وکارها دیده می‌شوند.
    این صفحه تعدادشان را نشان می‌دهد و یک‌جا به کسب‌وکار درست وصلشان می‌کند. ═══ */
 function bizFixScan(){
@@ -5241,6 +5315,7 @@ function costchkHTML(){
       <div class="chip">⚠️ کالای فروخته‌شدهٔ بی‌بها: <b style="color:${P.noCost.length?'var(--bad)':'var(--ok)'}">${F(P.noCost.length)}</b></div>
       <div class="chip">📉 فروش بیش از خرید: <b style="color:${P.over.length?'var(--warn)':'var(--ok)'}">${F(P.over.length)}</b></div>
       <div class="chip">0️⃣ ردیف رسید با فی صفر: <b style="color:${P.zero.length?'var(--bad)':'var(--ok)'}">${F(P.zero.length)}</b></div></div></div>`;
+  try{h+=cleanSecHTML();}catch(_e){}
   // ۱) کالاهای موقت
   h+=`<div class="sec" style="border-inline-start:3px solid ${P.temps.length?'var(--bad)':'var(--ok)'}"><h3>① کالاهای موقتِ ساخته‌شده از رسید انبار <span style="flex:1"></span>${autoN?`<button class="btn sm" onclick="cpMergeAuto()">🔗 ادغام خودکار ${F(autoN)} مورد قطعی</button>`:''}</h3>`;
   const LB=P.temps.length||P.noCost.length?cpLabels():{html:''};
@@ -5376,7 +5451,8 @@ function spiBuild(arr){
   groups.forEach(g=>{
     g.sig=spiSig(g);
     // ── تکراری؟
-    const ex=X.bykey[g.key]||X.bytitle['خرید سپیدار '+g.num+' — انبار '+g.wh+' — '+g.iso]||null;
+    const _whn=(X.wh[g.wh]&&recs[X.wh[g.wh]]&&recs[X.wh[g.wh]].d.title)||('انبار '+g.wh);
+    const ex=X.bykey[g.key]||X.bytitle['خرید سپیدار '+g.num+' — انبار '+g.wh+' — '+g.iso]||(g.rtype==='4'?X.bytitle['موجودی اول دوره — '+_whn+' (رسید '+g.num+')']:null)||null;
     const exMv=g.rtype==='5'?g.lines.every(l=>X.bykey[g.key+':'+l.prod]||X.bytitle['انتقال سپیدار '+g.num+' — '+l.prod]):false;
     if(g.rtype==='2'){g.state='skip';g.note='رسید «تولید» خرید نیست — وارد نمی‌شود';return;}
     if(g.rtype==='5'){g.state=exMv?'dup':'new';}
