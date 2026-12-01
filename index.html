@@ -454,11 +454,11 @@ details[data-srsec] > summary:hover{background:var(--bg3,rgba(0,0,0,.06));border
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.65</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.67</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.65</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.67</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -1373,7 +1373,9 @@ invoice:{ic:'🧾',n:'فاکتور و پیش‌فاکتور',grp:'فروش',sub:
  {k:'validto',n:'⏳ اعتبار پیش‌فاکتور تا',t:DAT},
  {k:'disc',n:'تخفیف کل فاکتور (ریال)',t:NUM},
  {k:'discpct',n:'تخفیف ٪ کل فاکتور',t:NUM},
- {k:'official',n:'🏷 دستهٔ فاکتور',t:SEL,o:['غیررسمی','رسمی','آفلاین','آنلاین','همکار','تعمیرات','دیجی‌پی']},
+ {k:'official',n:'🏛 رسمی / غیررسمی',t:SEL,o:['غیررسمی','رسمی']},
+ {k:'chan',n:'🛒 کانال فروش',t:SEL,o:['آفلاین','آنلاین','دیجی‌پی']},
+ {k:'ctype',n:'👥 نوع فروش',t:SEL,o:['عادی','همکار','تعمیرات']},
  {k:'taxpct',n:'مالیات بر ارزش افزوده ٪',t:NUM},
  {k:'ship',n:'هزینه ارسال/بسته‌بندی (ریال)',t:NUM},
  {k:'paid',n:'مبلغ پرداخت‌شده (ریال)',t:NUM},
@@ -2403,6 +2405,56 @@ function menuCount(e){ // عدد کنار منو: با کسب‌وکار/شرک�
 const INV_KIND_SALE='فاکتور فروش',INV_KIND_PROF='پیش‌فاکتور';
 function invKindFa(v){return v===INV_KIND_PROF?'📝 پیش‌فاکتور':'🧾 فاکتور فروش';}
 /* 🏷 دستهٔ فاکتور (فیلد official): رسمی/غیررسمی/آفلاین/آنلاین/همکار/تعمیرات */
+/* 🧩 v3.67 — «دستهٔ فاکتور» سه فیلد مستقل شد: مالیاتی (official) │ کانال (chan) │ نوع (ctype).
+   مقدارهای قدیمیِ فیلد official (آنلاین/آفلاین/دیجی‌پی/همکار/تعمیرات) تا وقتی مهاجرت نشده‌اند همین‌جا ترجمه می‌شوند. */
+const INV_TAX=['غیررسمی','رسمی'],INV_CHANS=['آفلاین','آنلاین','دیجی‌پی'],INV_TYPES=['عادی','همکار','تعمیرات'];
+function invParts(d){d=d||{};const o=d.official||'';
+  return {tax:o==='رسمی'?'رسمی':'غیررسمی',chan:INV_CHANS.includes(d.chan)?d.chan:(INV_CHANS.includes(o)?o:''),ctype:INV_TYPES.includes(d.ctype)?d.ctype:(o==='همکار'||o==='تعمیرات'?o:'عادی')};}
+function invCatTags(r){const p=invParts(r&&r.d);
+  return `<span class="tag ${p.tax==='رسمی'?'b':''}" style="font-size:11px">${p.tax==='رسمی'?'🏛 رسمی':'📄 غیررسمی'}</span>`
+    +(p.chan?` <span class="tag" style="font-size:11px">${p.chan==='آنلاین'?'🌐':p.chan==='دیجی‌پی'?'💳':'🏬'} ${esc(p.chan)}</span>`:'')
+    +(p.ctype!=='عادی'?` <span class="tag y" style="font-size:11px">${p.ctype==='تعمیرات'?'🔧':'🤝'} ${esc(p.ctype)}</span>`:'');}
+function invCatNeed(){let n=0;for(const id in recs){const v=recs[id];if(!v||v.del||v.e!=='invoice'||!v.d)continue;
+  if(!INV_TAX.includes(v.d.official)||!INV_CHANS.includes(v.d.chan)||!INV_TYPES.includes(v.d.ctype))n++;}return n;}
+function invCatMigrate(){
+  if(!isAdmin())return;const n=invCatNeed();if(!n)return;
+  if(!confirm(n.toLocaleString('fa-IR')+' فاکتور هنوز با «دستهٔ فاکتورِ» قدیمی ثبت است. به سه فیلد جدا (رسمی/غیررسمی، کانال فروش، نوع فروش) تبدیل شوند؟\n\nفاکتوری که کانالش معلوم نیست «آفلاین» ثبت می‌شود (مگر فروشنده‌اش «سایت» باشد که «آنلاین» می‌شود).'))return;
+  const NOW=Date.now(),site=siteSellerId(false);let c=0;
+  for(const id in recs){const v=recs[id];if(!v||v.del||v.e!=='invoice'||!v.d)continue;
+    if(INV_TAX.includes(v.d.official)&&INV_CHANS.includes(v.d.chan)&&INV_TYPES.includes(v.d.ctype))continue;
+    const p=invParts(v.d);const isSite=site&&Array.isArray(v.d.seller)&&v.d.seller[0]===site;
+    v.d.official=p.tax;v.d.chan=p.chan||(isSite?'آنلاین':'آفلاین');v.d.ctype=p.ctype;v.u=NOW;queue.push(id);c++;}
+  invalidateByE();saveLocal();saveQ();flush();render();
+  alert('✅ '+c.toLocaleString('fa-IR')+' فاکتور به سه فیلد جدا تبدیل شد.');
+}
+window.invCatMigrate=invCatMigrate;
+/* 🌐 فروشندهٔ «سایت»: فاکتورهای خریدِ مستقیم از سایت، فروشندهٔ انسانی ندارند */
+function siteSellerId(create){
+  for(const id in recs){const h=recs[id];if(h&&!h.del&&h.e==='hr'&&h.d&&h.d._site)return id;}
+  if(!create)return '';
+  const id=uid();put({id,e:'hr',d:{title:'🌐 سایت (فروش آنلاین)',_site:1,role:'فروشندهٔ مجازی — فاکتورهای خرید مستقیم از سایت',wstatus:'شاغل'},u:Date.now()});
+  try{_byRaw=null;}catch(e){}
+  return id;
+}
+function sellerNeed(){let n=0;const bz=gBiz();for(const id in recs){const v=recs[id];if(!v||v.del||v.e!=='invoice'||!v.d||v.d.status==='باطل')continue;
+  if(bz&&!(Array.isArray(v.d.biz)&&v.d.biz.includes(bz)))continue;
+  const sl=Array.isArray(v.d.seller)?v.d.seller.filter(x=>recs[x]&&!recs[x].del):[];if(!sl.length)n++;}return n;}
+function sellerSiteFill(){
+  if(!isAdmin())return;const bz=gBiz();
+  if(!bz&&bizAll().length>1){alert('اول از باکس «کسب‌وکار فعال» بالای منو، کسب‌وکاری را انتخاب کن که فاکتورهای بی‌فروشنده‌اش فروش سایت بوده (مثلاً شیائومی). فاکتورهای کسب‌وکارهای دیگر دست نمی‌خورند.');return;}
+  const n=sellerNeed();if(!n)return;
+  if(!confirm(n.toLocaleString('fa-IR')+' فاکتور'+(bz&&recs[bz]?' در «'+(recs[bz].d.title||'')+'»':'')+' فروشنده ندارد. فروشندهٔ همهٔ آن‌ها «🌐 سایت (فروش آنلاین)» و کانال فروششان «آنلاین» ثبت شود؟\n\n(اگر بعضی از این فاکتورها فروش حضوری بوده، بعداً فروشنده و کانالشان را روی خود فاکتور اصلاح کن.)'))return;
+  const site=siteSellerId(true),NOW=Date.now();let c=0;
+  for(const id in recs){const v=recs[id];if(!v||v.del||v.e!=='invoice'||!v.d||v.d.status==='باطل')continue;
+    if(bz&&!(Array.isArray(v.d.biz)&&v.d.biz.includes(bz)))continue;
+    const sl=Array.isArray(v.d.seller)?v.d.seller.filter(x=>recs[x]&&!recs[x].del):[];if(sl.length)continue;
+    const p=invParts(v.d);v.d.seller=[site];v.d.official=p.tax;v.d.chan=p.chan||'آنلاین';v.d.ctype=p.ctype;v.u=NOW;queue.push(id);c++;}
+  invalidateByE();saveLocal();saveQ();flush();render();
+  alert('✅ فروشندهٔ '+c.toLocaleString('fa-IR')+' فاکتور «سایت» ثبت شد.');
+}
+window.sellerSiteFill=sellerSiteFill;
+window.invPickSeller=function(v){if(v==='__site')v=siteSellerId(true);invDraft.seller=v;
+  if(v&&recs[v]&&recs[v].d._site)invDraft.chan='آنلاین';render();};
 const INV_CATS=['غیررسمی','رسمی','آفلاین','آنلاین','همکار','تعمیرات','دیجی‌پی'];
 function invCatFa(v){v=v||'غیررسمی';return ({'رسمی':'🏛 رسمی','غیررسمی':'📄 غیررسمی','آفلاین':'🏬 آفلاین','آنلاین':'🌐 آنلاین','همکار':'🤝 همکار','تعمیرات':'🔧 تعمیرات','دیجی‌پی':'💳 دیجی‌پی'})[v]||v;}
 function invKindRows(kind){ // شمارش هم‌راستا با فیلتر کسب‌وکار/شرکت فعال
@@ -3232,9 +3284,29 @@ function vImplies(map,e){for(const v in map)if(map[v]===e&&vExplicit(v))return t
 function canSee(e){if(isPending())return false;if(!entEnabled(e))return false;if(!isAdmin()&&vImplies(VIEW_ENT_SEE,e))return true;if(!isAdmin()&&E[e]&&grpHidden(E[e].grp))return false;const l=entLevel(e);if(l)return l!=='hide';return !defHidden('ent',e);}
 function visFields(e){return E[e].f.filter(f=>fldMode(e,f.k)!=='hide');}
 
+/* 🔒 v3.67 — بستن دوره: هر سندِ مالی با تاریخِ مساوی یا قبل از «تاریخ قفل» دیگر ساخته/ویرایش/حذف نمی‌شود (حتی توسط ادمین، مگر دوره را باز کند) */
+const LOCK_ENTS={invoice:1,invline:1,purchinv:1,purchline:1,sale:1,purchase:1,waste:1,settle:1};
+function lockDate(){try{return String((recs[MO]&&!recs[MO].del&&recs[MO].d&&recs[MO].d._lock)||'').slice(0,10);}catch(e){return '';}}
+function isLocked(iso){const L=lockDate();iso=String(iso||'').slice(0,10);return !!(L&&iso&&iso<=L);}
+function lockMsg(){return '🔒 این تاریخ در دورهٔ بسته‌شده است (بسته تا '+iso2jstr(lockDate())+').\n\nسندِ دورهٔ بسته ثبت، ویرایش یا حذف نمی‌شود. اگر واقعاً لازم است، ادمین از «🧮 کنترل بهای تمام‌شده» دوره را باز کند.';}
+function recLockIso(e,rec){try{
+  if(e==='invline'){const v=recs[(rec.d.invoice&&rec.d.invoice[0])||''];return v?ds(v.d.date):'';}
+  if(e==='purchline'){const v=recs[(rec.d.purchinv&&rec.d.purchinv[0])||''];return v?ds(v.d.date):'';}
+  return ds(rec.d.date);}catch(_e){return '';}}
+function lockSet(v){
+  if(!isAdmin()){alert('فقط ادمین می‌تواند دوره را ببندد یا باز کند');return;}
+  let iso='';
+  if(v){iso=String(dNorm(v)||'').slice(0,10);if(!/^\d{4}-\d{2}-\d{2}$/.test(iso)){alert('تاریخ معتبر نیست — مثل ۱۴۰۵/۰۸/۳۰ وارد کن');return;}
+    if(!confirm('همهٔ اسناد خرید و فروش تا پایان '+iso2jstr(iso)+' قفل شوند؟\n\nبعد از بستن، این اسناد ویرایش و حذف نمی‌شوند و سندِ تازه با تاریخِ این دوره ثبت نمی‌شود؛ پس سود و بهای این دوره ثابت می‌ماند.'))return;}
+  else if(!confirm('دورهٔ بسته باز شود؟ اسناد قدیمی دوباره قابل تغییر می‌شوند و سودِ گزارش‌شدهٔ ماه‌های قبل ممکن است عوض شود.'))return;
+  const m=recs[MO]||{id:MO,e:'_opts',d:{}};
+  m.d={...m.d,_lock:iso,_lockLog:[...((m.d&&m.d._lockLog)||[]).slice(-30),{t:Date.now(),by:myEmail(),to:iso}]};m.u=Date.now();put(m);
+}
+window.lockSet=lockSet;
 function can(a,e,rec){ // a: 'c' ایجاد | 'e' ویرایش | 'd' حذف
   const r=myRole();
   if(r===PENDING)return false;
+  if((a==='e'||a==='d')&&rec&&LOCK_ENTS[e]&&isLocked(recLockIso(e,rec)))return false; // 🔒 دورهٔ بسته — برای همه
   if(!entEnabled(e))return false; // ماژول خاموش: نه ساخت، نه ویرایش، نه حذف
   if(r==='ادمین')return true;
   if(a==='c'&&vImplies(VIEW_ENT_CREATE,e))return true; // 🎯 مجوز صریح صفحهٔ ثبت = مجوز ساختن سندش
@@ -5249,7 +5321,8 @@ function cleanSecHTML(){
   if(!isAdmin())return '';
   const F=n=>(+n||0).toLocaleString('fa-IR');
   let P={groups:[],extra:0,skipped:0},O=[];try{P=dupProdPlan('');}catch(e){}try{O=dupOpenPlan();}catch(e){}
-  if(!P.groups.length&&!O.length)return '';
+  let _cn=0,_sn=0;try{_cn=invCatNeed();_sn=sellerNeed();}catch(e){}
+  if(!P.groups.length&&!O.length&&!_cn&&!_sn)return '';
   const bl=bizAll();const ic={};for(const id in recs){const v=recs[id];if(v&&!v.del&&v.e==='invoice'&&v.d){const b=(v.d.biz&&v.d.biz[0])||'';if(b)ic[b]=(ic[b]||0)+1;}}
   const def=gBiz()||(bl.slice().sort((a,b)=>(ic[b.id]||0)-(ic[a.id]||0))[0]||{}).id||'';
   let h=`<div class="sec" style="border-inline-start:3px solid var(--bad)"><h3>🧹 پاک‌سازی دادهٔ پایه (اول این را انجام بده)</h3>`;
@@ -5259,6 +5332,10 @@ function cleanSecHTML(){
       <button class="btn sm" onclick="dupProdRun()">🔗 ادغام ${F(P.extra)} کالای تکراری</button></div>`;
   if(O.length)h+=`<p style="font-size:12.5px;line-height:2.1"><b>${F(O.length)} سند «موجودی اول دوره» دو بار وارد شده</b> (یک بار با ورود قدیمی، یک بار با اکسل سپیدار)؛ موجودی و بهای این کالاها دوبرابر حساب می‌شود.</p>
     <div class="tools" style="margin:0 0 4px"><button class="btn sm" onclick="dupOpenRun()">🧹 باطل‌کردن ${F(O.length)} سند تکراری</button></div>`;
+  if(_sn)h+=`<p style="font-size:12.5px;line-height:2.1"><b>${F(_sn)} فاکتور${gBiz()&&recs[gBiz()]?' در «'+esc(recs[gBiz()].d.title||'')+'»':' (در همهٔ کسب‌وکارها — برای اجرا اول کسب‌وکار فعال را انتخاب کن)'} فروشنده ندارد.</b> اگر این‌ها خرید مستقیم از سایت‌اند، فروشنده‌شان «🌐 سایت (فروش آنلاین)» و کانالشان «آنلاین» ثبت می‌شود.</p>
+    <div class="tools" style="margin:0 0 4px"><button class="btn sm" onclick="sellerSiteFill()">🌐 ثبت «سایت» برای ${F(_sn)} فاکتور بی‌فروشنده</button></div>`;
+  if(_cn)h+=`<p style="font-size:12.5px;line-height:2.1"><b>${F(_cn)} فاکتور هنوز «دستهٔ فاکتورِ» قدیمی دارد.</b> به سه فیلد جدا تبدیل می‌شوند: رسمی/غیررسمی، کانال فروش، نوع فروش.${_sn?' (اول دکمهٔ بالا را بزن تا کانالِ فاکتورهای سایت «آنلاین» شود.)':''}</p>
+    <div class="tools" style="margin:0 0 4px"><button class="btn sm" onclick="invCatMigrate()">🧩 تفکیک دستهٔ ${F(_cn)} فاکتور</button></div>`;
   h+=`<p style="font-size:11px;color:var(--tx2)">⚠️ قبل از هر دو کار از «پشتیبان‌گیری و بازیابی» پشتیبان بگیر و مطمئن شو همهٔ کاربرها سینک شده‌اند.</p></div>`;
   return h;
 }
@@ -5272,16 +5349,73 @@ function bizFixScan(){
     const v=r.d[x.bk];if(!(Array.isArray(v)?v.length:v))x.n++;}
   return out.filter(x=>x.n>0).sort((a,b)=>b.n-a.n);
 }
+/* 🧠 v3.66 — انتساب هوشمند: ردیف ← سندِ خودش؛ سندِ بی‌کسب‌وکار ← کسب‌وکارِ کالاهای ردیف‌هایش (فقط وقتی همه یک کسب‌وکار باشند) */
+function bizSmartPlan(){
+  const bOf=r=>(r&&!r.del&&r.d&&Array.isArray(r.d.biz)&&r.d.biz[0]&&recs[r.d.biz[0]]&&!recs[r.d.biz[0]].del)?r.d.biz[0]:'';
+  const kids={invoice:{},purchinv:{}};const lines=[];
+  for(const id in recs){const l=recs[id];if(!l||l.del||!l.d)continue;
+    const pk=l.e==='invline'?'invoice':l.e==='purchline'?'purchinv':'';if(!pk)continue;
+    const par=(l.d[pk]&&l.d[pk][0])||'';if(!par)continue;lines.push({l,pk,par});
+    const pb=bOf(recs[(l.d.product&&l.d.product[0])||'']);if(pb){const m=kids[pk][par]||(kids[pk][par]={});m[pb]=(m[pb]||0)+1;}}
+  const set={};let nDoc=0,nLine=0,amb=0;
+  ['invoice','purchinv'].forEach(pk=>{for(const id in recs){const v=recs[id];if(!v||v.del||v.e!==pk||!v.d||bOf(v))continue;
+    const ks=Object.keys(kids[pk][id]||{});if(ks.length===1){set[id]=ks[0];nDoc++;}else if(ks.length>1)amb++;}});
+  lines.forEach(x=>{if(bOf(x.l))return;const pb=bOf(recs[x.par])||set[x.par];if(pb){set[x.l.id]=pb;nLine++;}});
+  return {set,nDoc,nLine,amb};
+}
+function bizSmartRun(){
+  if(!isAdmin())return;const P=bizSmartPlan();const n=Object.keys(P.set).length;if(!n){alert('موردی برای انتساب هوشمند پیدا نشد');return;}
+  if(!confirm(P.nDoc.toLocaleString('fa-IR')+' فاکتور/سند خرید و '+P.nLine.toLocaleString('fa-IR')+' ردیف، کسب‌وکارشان از روی کالا و سندِ خودشان مشخص می‌شود.'+(P.amb?'\n('+P.amb.toLocaleString('fa-IR')+' سند کالاهایی از چند کسب‌وکار دارد و دست نمی‌خورد.)':'')+'\n\nپشتیبان گرفته‌ای؟ ادامه؟'))return;
+  const NOW=Date.now();Object.entries(P.set).forEach(([id,b])=>{const r=recs[id];r.d.biz=[b];r.u=NOW;queue.push(id);});
+  try{_bizInferCache={};}catch(e){}
+  invalidateByE();saveLocal();saveQ();flush();render();
+  alert('✅ '+n.toLocaleString('fa-IR')+' رکورد به کسب‌وکار درست وصل شد.');
+}
+window.bizSmartRun=bizSmartRun;
+/* 🏢 v3.67 — ادغام/حذف کسب‌وکار: همهٔ رکوردهای یک کسب‌وکار به کسب‌وکار دیگر منتقل و خودش حذف می‌شود */
+function bizUse(){const use={};const fk={};
+  Object.entries(E).forEach(([e2,def])=>(def.f||[]).forEach(f=>{if(f.t===REL&&f.r==='business')(fk[e2]||(fk[e2]=[])).push(f.k);}));
+  for(const id in recs){const x=recs[id];if(!x||x.del||!x.d||!fk[x.e])continue;
+    fk[x.e].forEach(k=>{(Array.isArray(x.d[k])?x.d[k]:[]).forEach(b=>{use[b]=(use[b]||0)+1;});});}
+  return {use,fk};}
+function bizMergeRun(from){
+  if(!isAdmin())return;const b=recs[from];if(!b||b.del)return;
+  const U=bizUse();const n=U.use[from]||0;const sel=document.getElementById('bm_'+from);const to=(sel&&sel.value)||'';
+  if(n&&(!to||!recs[to]||to===from)){alert('این کسب‌وکار '+n.toLocaleString('fa-IR')+' رکورد دارد — کسب‌وکار مقصد را انتخاب کن');return;}
+  if(!confirm('کسب‌وکار «'+(b.d.title||'')+'» حذف شود؟'+(n?'\n\n'+n.toLocaleString('fa-IR')+' رکوردِ آن به «'+(recs[to].d.title||'')+'» منتقل می‌شود.':'\n\n(هیچ رکوردی ندارد.)')+'\n\nپشتیبان گرفته‌ای؟'))return;
+  const NOW=Date.now();let c=0;
+  if(n)for(const id in recs){const x=recs[id];if(!x||x.del||!x.d||!U.fk[x.e])continue;let ch=false;
+    U.fk[x.e].forEach(k=>{const ids=Array.isArray(x.d[k])?x.d[k]:[];if(ids.includes(from)){x.d[k]=[...new Set(ids.map(y=>y===from?to:y))];ch=true;}});
+    if(ch){x.u=NOW;queue.push(id);c++;}}
+  b.del=true;b.u=NOW;queue.push(from);
+  try{if(gBiz()===from)localStorage.removeItem('xr_bizsel');}catch(e){}
+  try{_bizInferCache={};}catch(e){}
+  invalidateByE();saveLocal();saveQ();flush();render();try{nav();}catch(e){}
+  alert('✅ کسب‌وکار حذف شد'+(c?' و '+c.toLocaleString('fa-IR')+' رکورد منتقل شد.':'.'));
+}
+window.bizMergeRun=bizMergeRun;
 function bizfixHTML(){
   if(!isAdmin())return '<div class="empty">این بخش فقط برای ادمین است</div>';
   const bl=bizAll();const F=n=>(+n||0).toLocaleString('fa-IR');
   const sel=view.bfBiz&&recs[view.bfBiz]?view.bfBiz:(gBiz()||(bl[0]&&bl[0].id)||'');
   const L=bizFixScan();const tot=L.reduce((a,x)=>a+x.n,0);
-  let h=`<div class="sec"><h3>🏢 رکوردهای بدون کسب‌وکار</h3>
+  let _sm={nDoc:0,nLine:0};try{_sm=bizSmartPlan();}catch(e){}
+  let h=(_sm.nDoc+_sm.nLine)?`<div class="sec" style="border-inline-start:3px solid var(--ac)"><h3>🧠 انتساب هوشمند (اول این)</h3>
+    <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">${F(_sm.nDoc)} فاکتور/سند خرید و ${F(_sm.nLine)} ردیف کسب‌وکار ندارند ولی از روی کالاها و سندِ خودشان معلوم است مال کدام کسب‌وکارند. با این دکمه هر کدام به کسب‌وکار خودش وصل می‌شود (نه همه به یک کسب‌وکار).</p>
+    <div class="tools" style="margin:0"><button class="btn sm" onclick="bizSmartRun()">🧠 انتساب هوشمند ${F(_sm.nDoc+_sm.nLine)} رکورد</button></div></div>`:'';
+  h+=`<div class="sec"><h3>🏢 رکوردهای بدون کسب‌وکار</h3>
     <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">هر رکوردی که کسب‌وکارش خالی باشد «مشترک» حساب می‌شود و با عوض‌کردن کسب‌وکار فعال، <b>در همهٔ کسب‌وکارها دیده می‌شود</b>. اینجا می‌توانی آن‌ها را یک‌جا به کسب‌وکار درست وصل کنی. فقط رکوردهایی که کسب‌وکارشان خالی است تغییر می‌کنند؛ بقیه دست نمی‌خورند.<br>⚠️ قبل از انتساب گروهی، از «پشتیبان‌گیری و بازیابی» یک پشتیبان بگیر.</p>
     <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px"><span style="font-size:12px">وصل شوند به:</span>
       <select onchange="view.bfBiz=this.value;render()" style="max-width:240px">${bl.map(b=>`<option value="${b.id}" ${b.id===sel?'selected':''}>${esc(b.d.title||'')}</option>`).join('')}</select>
       ${tot&&sel?`<button class="btn sm" onclick="bizFixRun('*')">🏢 انتساب همهٔ ${F(tot)} رکورد</button>`:''}</div></div>`;
+  { const U=bizUse();
+    h+=`<div class="sec"><h3>🗂 کسب‌وکارها — حذف یا ادغام</h3>
+      <p style="font-size:12px;color:var(--tx2);line-height:2">کسب‌وکارِ بی‌استفاده را حذف کن. اگر رکورد دارد، اول مقصد را انتخاب کن تا رکوردهایش به آن منتقل شود.</p>
+      <div class="tblwrap"><table style="font-size:12.5px"><thead><tr><th style="text-align:right">کسب‌وکار</th><th>رکورد</th><th>انتقال به</th><th></th></tr></thead><tbody>
+      ${bl.map(b=>`<tr><td style="text-align:right">${esc(b.d.title||'')}</td><td>${F(U.use[b.id]||0)}</td>
+        <td><select id="bm_${b.id}" style="max-width:190px"><option value="">—</option>${bl.filter(x=>x.id!==b.id).map(x=>`<option value="${x.id}">${esc(x.d.title||'')}</option>`).join('')}</select></td>
+        <td><button class="btn gh sm" onclick="bizMergeRun('${b.id}')">🗑 حذف${(U.use[b.id]||0)?' و انتقال':''}</button></td></tr>`).join('')}
+      </tbody></table></div></div>`; }
   if(!L.length)return h+'<div class="empty">✅ هیچ رکوردی بدون کسب‌وکار نیست</div>';
   h+=`<div class="sec"><div class="tblwrap"><table style="font-size:12.5px"><thead><tr><th style="text-align:right">بخش</th><th>بدون کسب‌وکار</th><th>کل</th><th></th></tr></thead><tbody>
     ${L.map(x=>`<tr><td style="text-align:right">${esc((E[x.e].ic||'')+' '+(E[x.e].n||x.e))}</td><td style="font-weight:700;color:var(--bad)">${F(x.n)}</td><td>${F(x.tot)}</td>
@@ -5316,6 +5450,12 @@ function costchkHTML(){
       <div class="chip">📉 فروش بیش از خرید: <b style="color:${P.over.length?'var(--warn)':'var(--ok)'}">${F(P.over.length)}</b></div>
       <div class="chip">0️⃣ ردیف رسید با فی صفر: <b style="color:${P.zero.length?'var(--bad)':'var(--ok)'}">${F(P.zero.length)}</b></div></div></div>`;
   try{h+=cleanSecHTML();}catch(_e){}
+  if(isAdmin()){const _L=lockDate();
+    h+=`<div class="sec" style="border-inline-start:3px solid ${_L?'var(--ok)':'var(--warn)'}"><h3>🔒 بستن دوره</h3>
+      <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">${_L?`اسناد خرید و فروش تا پایان <b>${esc(iso2jstr(_L))}</b> بسته‌اند: ویرایش و حذف نمی‌شوند و سندِ تازه با تاریخِ آن دوره ثبت نمی‌شود.`:'هیچ دوره‌ای بسته نیست؛ هر سندِ گذشته قابل تغییر است و سود ماه‌های قبل می‌تواند عوض شود.'} پیشنهاد: آخر هر ماه، بعد از واردکردن همهٔ رسیدهای سپیدارِ آن ماه، دوره را تا آخرین روز ماه ببند.</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><input id="lk_date" dir="ltr" placeholder="مثلاً ۱۴۰۵/۰۸/۳۰" value="${_L?esc(iso2jstr(_L)):''}" style="max-width:150px">
+        <button class="btn sm" onclick="lockSet(document.getElementById('lk_date').value)">🔒 بستن تا این تاریخ</button>
+        ${_L?`<button class="btn gh sm" onclick="lockSet('')">🔓 باز کردن دوره</button>`:''}</div></div>`;}
   // ۱) کالاهای موقت
   h+=`<div class="sec" style="border-inline-start:3px solid ${P.temps.length?'var(--bad)':'var(--ok)'}"><h3>① کالاهای موقتِ ساخته‌شده از رسید انبار <span style="flex:1"></span>${autoN?`<button class="btn sm" onclick="cpMergeAuto()">🔗 ادغام خودکار ${F(autoN)} مورد قطعی</button>`:''}</h3>`;
   const LB=P.temps.length||P.noCost.length?cpLabels():{html:''};
@@ -5560,9 +5700,12 @@ window.spiRender=spiRender;
 function spiCommit(){
   const S=spiState;if(!S)return;
   const upd=!!(document.getElementById('spi_upd')||{}).checked;
-  const todo=S.groups.filter(g=>g.state==='new'||(g.state==='chg'&&upd));
+  let todo=S.groups.filter(g=>g.state==='new'||(g.state==='chg'&&upd));
+  const _lk=todo.filter(g=>isLocked(g.iso)).length;
+  if(_lk){todo=todo.filter(g=>!isLocked(g.iso));alert('🔒 '+_lk.toLocaleString('fa-IR')+' رسید تاریخشان در دورهٔ بسته است و وارد نمی‌شوند.');}
   if(!todo.length)return;
   const NOW=Date.now(), me=myEmail(), bz=gBiz()&&recs[gBiz()]?[gBiz()]:[];
+  if(!bz.length&&bizAll().length>1){alert('کسب‌وکار فعالی انتخاب نشده است.\n\nاز باکس «کسب‌وکار فعال» بالای منو، کسب‌وکارِ این رسیدها را انتخاب کن و دوباره «ثبت» بزن.');return;}
   const X=spiIdx(); // تازه — شاید از زمان پیش‌نمایش چیزی عوض شده
   const add=rec=>{rec.d._by=rec.d._by||me;recs[rec.id]=rec;queue.push(rec.id);return rec.id;};
   const touch=r=>{r.u=NOW;queue.push(r.id);};
@@ -6176,7 +6319,7 @@ window.invImpCommit=function(){
     const iid=uid();
     put({id:iid,e:'invoice',d:{
       title:(g.head.kind===INV_KIND_PROF?'پیش‌فاکتور ':'فاکتور ')+seq,seq,
-      kind:g.head.kind,status:g.head.status,official:g.head.official||'غیررسمی',
+      kind:g.head.kind,status:g.head.status,official:invParts({official:g.head.official}).tax,chan:invParts({official:g.head.official}).chan||'آفلاین',ctype:invParts({official:g.head.official}).ctype,
       biz:bizId?[bizId]:[],customer:[custId],seller:sellerId?[sellerId]:[],
       orgu:sellerId&&recs[sellerId]?relIds(recs[sellerId],'orgu'):[],
       date:(g.head.date&&(g.head.date.s||typeof g.head.date==='string'))?g.head.date:{s:today()},disc:g.head.disc||0,discpct:g.head.discpct||0,
@@ -7097,7 +7240,7 @@ function saleProfit(s){ // سود FIFO این فاکتور
 }
 function saleTotal(s){const a=saleAmt(s);const open=s.d.kind==='اعتباری'&&!s.d.settled;
   const pr=saleProfit(s);
-  return{label:'مبلغ کل'+(pr!=null?' │ سود این فاکتور (FIFO)':'')+(open?' │ تسویه نشده':''),
+  return{label:'مبلغ کل'+(pr!=null?' │ سود این فاکتور (میانگین موزون)':'')+(open?' │ تسویه نشده':''),
     v:money(a)+(pr!=null?' │ '+money(pr):''),bad:open||(pr!=null&&pr<0)};}
 function purchTotal(s){const a=purchAmt(s);const open=s.d.kind==='اعتباری'&&!s.d.settled;
   return{label:'مبلغ کل'+(open?' │ تسویه نشده':''),v:money(a),bad:open};}
@@ -7109,7 +7252,7 @@ function stockNow(p){ // تعدادی: از موتور واحد انبار (او
 function fifoCalc(p){
   if(!_fifoCache)_fifoCache={};
   if(_fifoCache[p.id])return _fifoCache[p.id];
-  return _fifoCache[p.id]=_fifoCalcRaw(p);
+  return _fifoCache[p.id]=_avgCalcRaw(p); // ⚖️ میانگین موزون (FIFOِ قبلی در _fifoCalcRaw نگه داشته شده)
 }
 /* 🧮 v3.58 — ردیف‌های خرید/فروشِ هر کالا، مستقیم از رکوردها (نه byE):
    byE با «کسب‌وکار فعال» و «محدودهٔ داده» فیلتر می‌شود و لایه‌های خرید را از موتور بها پنهان می‌کرد. */
@@ -7137,6 +7280,56 @@ function pinvLineLanded(inv,l){
   const other=Math.max(0,sh-ship);
   const total=Math.max(0,amt-hdisc)+sh;
   return {qty,fee,gross,ldisc,hdisc,ship,other,goods:Math.max(0,amt-hdisc),total,unit:qty>0?total/qty:0};
+}
+/* ⚖️ v3.67 — بهای تمام‌شده به روش «میانگین موزون متحرک»:
+   رویدادها به ترتیب تاریخ (در یک روز: اول ورودها، بعد خروج‌ها). هر ورود، میانگین را تازه می‌کند:
+   میانگین = (ارزش موجودی + تعداد ورود × بهای ورود) ÷ (موجودی + تعداد ورود). هر خروج با میانگینِ همان لحظه از انبار کم می‌شود.
+   خروجی‌ها هم‌شکلِ موتور قبلی است تا همهٔ گزارش‌ها بدون تغییر از آن بخوانند. */
+function _avgCalcRaw(p){
+  const key=(d,t,u)=>(d||'9999-12-31')+'#'+t+'#'+String(u||0).padStart(15,'0');
+  const ev=[];
+  (_fifoLines('purchase')[p.id]||[]).forEach(x=>{if(x.d._pinv)return;const q=+x.d.qty||0;if(q>0)ev.push({in:1,q,c:puUnitToman(x)+((+x.d.extra||0)/q),d:ds(x.d.date)||'',u:x.u||0,ref:x.id});});
+  (_fifoLines('purchline')[p.id]||[]).forEach(l=>{
+    const inv=recs[relIds(l,'purchinv')[0]];if(!inv||inv.del)return;
+    const stt=inv.d.status||'';if(stt==='پیش‌نویس'||stt==='باطل')return;
+    if(inv.d.kind==='پیش‌فاکتور خرید')return;
+    const q=(inv.d.rcv&&typeof inv.d.rcv==='object')?(+inv.d.rcv[l.id]||0):(+l.d.qty||0);if(q<=0)return;
+    ev.push({in:1,q,c:pinvLineLanded(inv,l).unit,d:ds(inv.d.date)||'',u:inv.u||0,ref:inv.id,lid:l.id});
+  });
+  const nBuys=ev.length;
+  (_fifoLines('sale')[p.id]||[]).forEach(s2=>{if(s2.d._inv)return;const q=+s2.d.qty||0;if(q>0)ev.push({id:s2.id,q,price:+s2.d.price||0,extra:+s2.d.extra||0,d:ds(s2.d.date)||'',u:s2.u||0});});
+  (_fifoLines('invline')[p.id]||[]).forEach(l=>{
+    const inv=recs[relIds(l,'invoice')[0]];if(!inv||inv.del)return;
+    if((inv.d.kind||'')==='پیش‌فاکتور')return;
+    const stt=inv.d.status||'';if(stt==='پیش‌نویس'||stt==='باطل')return;
+    const q=+l.d.qty||0;if(q<=0)return;
+    ev.push({id:l.id,q,price:+l.d.price||0,extra:+l.d.ldisc||0,d:ds(inv.d.date)||'',u:inv.u||0});
+  });
+  (_fifoLines('waste')[p.id]||[]).forEach(w=>{if(!wIsOut(w))return;const q=+w.d.qty||0;if(q>0)ev.push({id:w.id,q,price:0,extra:0,d:ds(w.d.date)||'',u:w.u||0,w:1});});
+  ev.sort((a,b)=>key(a.d,a.in?0:1,a.u).localeCompare(key(b.d,b.in?0:1,b.u)));
+  const firstIn=ev.find(x=>x.in);
+  const s0=+p.d.stock0||0;
+  if(s0>0)ev.unshift({in:1,op:1,q:s0,c:+p.d.buy||0,d:(firstIn&&firstIn.d)||(p.c?new Date(p.c).toISOString().slice(0,10):''),u:0,ref:''});
+  // بهای اولین ورودِ بعدی — برای خروجی که پیش از هر ورودی ثبت شده
+  let nx=0;for(let i=ev.length-1;i>=0;i--){ev[i].nx=nx;if(ev[i].in&&ev[i].c>0)nx=ev[i].c;}
+  let q=0,val=0,last=+p.d.buy||0,since='';
+  let profit=0,cogs=0,shortage=0,wasteCost=0,wasteQ=0;
+  const bySale={},costBySale={},shortBySale={},partsBySale={},zeroBySale={},ledgerIn=[],outs=[];
+  ev.forEach(x=>{
+    if(x.in){if(q<=1e-9){q=0;val=0;since=x.d;}q+=x.q;val+=x.q*x.c;last=val/q;ledgerIn.push({d:x.d,q:x.q,c:x.c,ref:x.ref,op:x.op});return;}
+    outs.push(x);
+    const avg=q>0?val/q:0,take=Math.min(x.q,q),short=x.q-take;const parts=partsBySale[x.id]=[];
+    let cost=take*avg;if(take>0)parts.push({q:take,c:avg});
+    q-=take;val-=take*avg;if(q<=1e-9){q=0;val=0;}
+    if(short>0){const fb=avg>0?avg:(last>0?last:x.nx);cost+=short*fb;parts.push({q:short,c:fb,short:1});if(!x.w){shortage+=short;shortBySale[x.id]=short;}}
+    if(!(cost>0))zeroBySale[x.id]=x.q;
+    costBySale[x.id]=cost;
+    if(x.w){wasteCost+=cost;wasteQ+=x.q;return;}
+    cogs+=cost;const pr=x.q*x.price-x.extra-cost;bySale[x.id]=pr;profit+=pr;
+  });
+  const avgNow=q>0?val/q:last;
+  return {method:'avg',value:val,profit,cogs,shortage,layerQty:q,avg:avgNow,bySale,costBySale,shortBySale,partsBySale,zeroBySale,usedByLid:{},ledgerIn,
+    sellsOrd:outs.map(x=>({id:x.id,q:x.q,d:x.d,price:x.price,extra:x.extra,w:x.w})),hasCost:(nBuys>0||(+p.d.buy||0)>0),layers:q>0?[{q,c:avgNow,d:since}]:[],oldestDate:q>0?since:'',wasteCost,wasteQ};
 }
 function _fifoCalcRaw(p){
   const key=(d,u)=>(d||'9999-12-31')+'#'+String(u||0).padStart(15,'0');
@@ -7196,7 +7389,7 @@ function productProfit(p){return fifoCalc(p).profit;} // سود تحقق‌یا�
 function stockValue(p){return fifoCalc(p).value;}     // ارزش انبار FIFO
 function productStat(p){
   const st=stockNow(p), f=fifoCalc(p);
-  return{label:'موجودی │ ارزش انبار │ سود (FIFO)',
+  return{label:'موجودی │ ارزش انبار │ سود (میانگین موزون)',
     v:st.toLocaleString('fa-IR')+' │ '+money(f.value)+' │ '+money(f.profit),
     bad:(p.d.minstock!=null&&st<p.d.minstock)||f.shortage>0};
 }
@@ -8990,7 +9183,7 @@ function finnotifHTML(){
     <td style="text-align:right;cursor:pointer;color:var(--ac)" onclick="${seen?'':`finAck('${v.id}',1);`}go('rec','invoice','${v.id}')">${seen?'':'🆕 '}${esc(v.d.title||'—')}</td>
     <td>${smNameOf(relIds(v,'customer')[0])}</td>
     <td>${ds(v.d.date)?esc(iso2jstr(ds(v.d.date))):'—'}</td>
-    <td><span class="tag ${v.d.official==='رسمی'?'b':v.d.official==='تعمیرات'?'y':''}" style="font-size:11px">${esc(invCatFa(v.d.official))}</span></td>
+    <td>${invCatTags(v)}</td>
     <td>${moneyX(c.total)}</td>
     <td style="font-size:11px">${esc(v.d.status||'')}${c.due>0?` │ <span style="color:var(--bad)">مانده ${moneyX(c.due)}</span>`:' │ <span style="color:var(--ok)">تسویه</span>'}</td>
     <td>${sh?`<span style="color:var(--ok);font-size:11px" title="${esc(sh.by||'')}">📦 ارسال شد<br><span style="color:var(--tx2)">${new Date(sh.t).toLocaleDateString('fa-IR')} · ${esc((sh.by||'').split('@')[0])}</span></span>`:`<button class="btn sm" onclick="finShip('${v.id}')">📦 ارسال شد</button>`}</td>
@@ -9895,11 +10088,15 @@ function pinvTotalsDraft(){
   const ship=(pinvDraft.costs||[]).reduce((a,x)=>a+(+x.amt||0),0);
   return {sub,disc,base,tax,ship,total:base+tax+ship,mul,cur:pinvDraft.cur||'ریال'};
 }
-function pinvSave(status){
+function _pinvSaveCore(status){
   const valid=pinvDraft.lines.filter(l=>l.product&&(+l.qty||0)>0);
   if(!valid.length){alert('حداقل یک ردیف با کالا و تعداد لازم است');return;}
+  if(!pinvDraft.biz||!recs[pinvDraft.biz]){const _bl=bizAll();
+    if(_bl.length===1)pinvDraft.biz=_bl[0].id;
+    else if(_bl.length>1){alert('کسب‌وکارِ این فاکتور خرید مشخص نیست.\n\nاز باکس «کسب‌وکار فعال» بالای منو، کسب‌وکار را انتخاب کن و دوباره ثبت بزن.');return;}}
+  { const _nd=String(dNorm(pinvDraft.vdate)||pinvDraft.vdate||today()).slice(0,10);if(isLocked(_nd)){alert(lockMsg());return;} }
   const pid=uid();
-  const num=serNew('purchinv','title');
+  const num=docNo('purchinv');
   const _ptot=pinvTotalsDraft().total;
   let _ppaid=pinvDraft.paymode==='نقدی'?_ptot:pinvDraft.paymode==='بخشی'?Math.min(_ptot,+faNum(String(pinvDraft.paidAmt||0)).replace(/[,،٬\s]/g,'')||0):0;
   if(pinvDraft.kind==='پیش‌فاکتور خرید')_ppaid=0;
@@ -11602,7 +11799,7 @@ function bizInvCfg(bid){
   const d=(b&&b.d)||{};
   return {metric:!!d.invmetric,disc:d.invdisc||'مبلغی (ریال)',official:!!d.invofficial,novat:!!d.invnovat||/شیائومی|xiaomi/i.test(String(d.title||''))};
 }
-function invNewDraft(){invDraft={desc:'',biz:gBiz()||'',customer:'',referrer:'',warranty:'',seller:'',orgu:'',kind:'فاکتور فروش',official:'غیررسمی',paymode:'نقدی',paidAmt:'',vdate:today(),due:'',disc:'',discpct:'',taxpct:'',ship:'',note:'',payterm:'نقد',payterms:'',delivterms:'',validto:'',lines:[{product:'',qty:'1',price:'',ldisc:'',mlen:'',warranty:''}]};}
+function invNewDraft(){invDraft={desc:'',biz:gBiz()||'',customer:'',referrer:'',warranty:'',seller:'',orgu:'',kind:'فاکتور فروش',official:'غیررسمی',chan:'آفلاین',ctype:'عادی',paymode:'نقدی',paidAmt:'',vdate:today(),due:'',disc:'',discpct:'',taxpct:'',ship:'',note:'',payterm:'نقد',payterms:'',delivterms:'',validto:'',lines:[{product:'',qty:'1',price:'',ldisc:'',mlen:'',warranty:''}]};}
 window.invSetOfficial=function(v){invDraft.official=v;
   const _nv=bizInvCfg(invDraft.biz).novat;
   if(v==='رسمی'&&!_nv)invDraft.taxpct=String(vatPct(invDraft.vdate));
@@ -11652,7 +11849,7 @@ function invTotalsDraft(){
   const meters=invDraft.lines.reduce((a,l)=>a+(+l.qty||0)*(+l.mlen||0),0);
   return {sub,disc,base,tax,ship,meters,total:base+tax+ship};
 }
-/* 💹 v3.58 — بهای تمام‌شده و سود هر فاکتور فروش، از لایه‌های واقعی خرید (FIFO) به‌همراه سهم کرایه/هزینه‌های سرشکن‌شده */
+/* 💹 v3.58 — بهای تمام‌شده و سود هر فاکتور فروش، از لایه‌های واقعی خرید (میانگین موزون) به‌همراه سهم کرایه/هزینه‌های سرشکن‌شده */
 function canSeeCost(){try{return isAdmin()||canView('plreport');}catch(e){return false;}}
 function invLineCost(l){ // {cost, known, short}
   const pid=relIds(l,'product')[0];const p=pid&&recs[pid]&&!recs[pid].del?recs[pid]:null;
@@ -11675,7 +11872,7 @@ function invCogs(inv){
   const gp=base-cogs;
   return {cogs,base,gp,margin:base>0?gp/base*100:0,unknown,short,zero,lines};
 }
-/* 📒 v3.61 — کاردکس کالا: هر خرید با بهای تمام‌شده وارد انبار، هر فروش به روش FIFO خارج — همان محاسبه‌ای که همهٔ گزارش‌ها از آن می‌خوانند */
+/* 📒 v3.61 — کاردکس کالا: هر خرید با بهای تمام‌شده وارد انبار، هر فروش به روش میانگین موزون خارج — همان محاسبه‌ای که همهٔ گزارش‌ها از آن می‌خوانند */
 function kardexHTML(p){
   if(!canSeeCost())return '';
   let f;try{f=fifoCalc(p);}catch(e){return '';}
@@ -11699,8 +11896,8 @@ function kardexHTML(p){
       <td>${F(e.c)}${pt&&e.parts.length>1?`<div style="font-size:10px;color:var(--tx2)">${pt}</div>`:''}</td><td>${F(e.tot)}</td>
       <td>${e.o&&!e.w?`<span style="color:${e.rev-e.tot<0?'var(--bad)':'var(--ok)'}">${F(e.rev-e.tot)}</span>`:''}</td>
       <td style="font-weight:700;${bq<0?'color:var(--bad)':''}">${F(bq)}</td><td>${F(Math.max(0,bv))}</td></tr>`;});
-  return `<div class="sec" style="border-inline-start:3px solid var(--ac)"><h3>📒 کاردکس کالا (FIFO)</h3>
-    <p style="font-size:11.5px;color:var(--tx2);line-height:2;margin:0 0 6px">هر خرید (رسید انبار/فاکتور خرید) با <b>بهای تمام‌شده</b> (فی + سهم کرایه/هزینه‌ها) وارد انبار می‌شود؛ هر فاکتور فروش، کالا را از <b>قدیمی‌ترین خرید</b> برمی‌دارد و بهای همان خرید از فروشش کم می‌شود. همهٔ گزارش‌ها (سود و زیان، داشبوردها، سند حسابداری) همین اعداد را می‌خوانند.</p>
+  return `<div class="sec" style="border-inline-start:3px solid var(--ac)"><h3>📒 کاردکس کالا (میانگین موزون)</h3>
+    <p style="font-size:11.5px;color:var(--tx2);line-height:2;margin:0 0 6px">هر خرید (رسید انبار/فاکتور خرید) با <b>بهای تمام‌شده</b> (فی + سهم کرایه/هزینه‌ها) وارد انبار می‌شود؛ با هر ورود، <b>میانگین موزونِ</b> بهای موجودی تازه می‌شود و هر فاکتور فروش با میانگینِ همان لحظه از انبار کم می‌شود. همهٔ گزارش‌ها (سود و زیان، داشبوردها، سند حسابداری) همین اعداد را می‌خوانند.</p>
     <div class="comp" style="margin-bottom:6px"><div class="chip">موجودی پایانی: <b>${F(f.layerQty)}</b></div><div class="chip">ارزش موجودی: <b>${money(f.value)}</b></div><div class="chip">بهای واحد موجودی: <b>${money(f.avg)}</b></div><div class="chip">سود تحقق‌یافته: <b style="color:${f.profit<0?'var(--bad)':'var(--ok)'}">${money(f.profit)}</b></div>${f.shortage?`<div class="chip" style="color:var(--warn)">⚠️ ${F(f.shortage)} عدد بیش از خرید فروخته شده</div>`:''}</div>
     <div class="tblwrap" style="max-height:420px;overflow:auto"><table style="font-size:12px"><thead><tr><th>تاریخ</th><th style="text-align:right">سند</th><th>ورود</th><th>خروج</th><th>بهای واحد</th><th>بهای کل</th><th>سود فروش</th><th>مانده تعداد</th><th>مانده ارزش</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
     ${f.wasteQ?`<div style="font-size:11px;color:var(--tx2);margin-top:4px">🗑 ضایعات/خروج بدون فروش: ${F(f.wasteQ)} عدد به بهای ${money(f.wasteCost)} — از لایه‌ها کسر شده.</div>`:''}</div>`;
@@ -11719,7 +11916,7 @@ function pinvCostPanel(r){
     return `<tr><td style="text-align:right">${p?`<a style="color:var(--ac);cursor:pointer" onclick="go('rec','product','${p.id}')">${esc(p.d.title||'—')}</a>`:esc(l.d.title||'—')+' <span class="tag r" style="font-size:10px">بدون کالا</span>'}${!(L.fee>0)?' <span class="tag r" style="font-size:10px">فی صفر</span>':''}</td>
       <td>${F(L.qty)}</td><td>${F(L.fee)}</td><td>${F(L.gross)}</td><td>${L.ldisc+L.hdisc?F(L.ldisc+L.hdisc):'—'}</td><td>${L.ship?F(L.ship):'—'}</td><td>${L.other?F(L.other):'—'}</td>
       <td style="font-weight:700">${F(L.total)}</td><td style="font-weight:700;color:var(--ac)">${F(L.unit)}</td>
-      <td>${live?F(used):'—'}</td><td>${live?F(Math.max(0,rcv-used)):'—'}</td></tr>`;}).join('');
+</tr>`;}).join('');
   let cap=0,all=0;try{cap=pcostCapSum(r);all=pcostSum(r);}catch(e){}
   const nocap=Math.max(0,all-cap);
   return `<div class="sec" style="border-inline-start:3px solid var(--ac)"><h3>🧮 ساختار بهای تمام‌شدهٔ این سند (ورود به انبار)</h3>
@@ -11728,11 +11925,11 @@ function pinvCostPanel(r){
       <div class="chip">🚚 کرایه و هزینه‌های سرشکن‌شده: <b>${money(tS+tO)}</b></div>
       <div class="chip">📦 بهای تمام‌شدهٔ کل: <b>${money(tT)}</b></div>
       ${nocap?`<div class="chip" style="color:var(--warn)">هزینهٔ سرشکن‌نشده (در بها نیامده): <b>${money(nocap)}</b></div>`:''}
-      ${live?`<div class="chip">فروش‌رفته از این سند: <b>${F(tU)}</b> از ${F(tQ)}</div>`:`<div class="chip" style="color:var(--bad)">⚠️ وضعیت «${esc(stt)}» — این سند وارد انبار و بها نشده</div>`}</div>
-    <div class="tblwrap"><table style="font-size:12px"><thead><tr><th style="text-align:right">کالا</th><th>تعداد</th><th>فی</th><th>مبلغ</th><th>تخفیف</th><th>کرایه حمل</th><th>سایر هزینه‌ها</th><th>بهای تمام‌شدهٔ کل</th><th>بهای تمام‌شدهٔ واحد</th><th>فروش‌رفته</th><th>مانده از این ردیف</th></tr></thead><tbody>${rows}
-      <tr style="font-weight:800;background:var(--bg3)"><td style="text-align:right">جمع</td><td>${F(tQ)}</td><td></td><td>${F(tG)}</td><td>${tD?F(tD):'—'}</td><td>${tS?F(tS):'—'}</td><td>${tO?F(tO):'—'}</td><td>${F(tT)}</td><td></td><td>${live?F(tU):'—'}</td><td>${live?F(Math.max(0,tQ-tU)):'—'}</td></tr>
+      ${live?'':`<div class="chip" style="color:var(--bad)">⚠️ وضعیت «${esc(stt)}» — این سند وارد انبار و بها نشده</div>`}</div>
+    <div class="tblwrap"><table style="font-size:12px"><thead><tr><th style="text-align:right">کالا</th><th>تعداد</th><th>فی</th><th>مبلغ</th><th>تخفیف</th><th>کرایه حمل</th><th>سایر هزینه‌ها</th><th>بهای تمام‌شدهٔ کل</th><th>بهای تمام‌شدهٔ واحد</th></tr></thead><tbody>${rows}
+      <tr style="font-weight:800;background:var(--bg3)"><td style="text-align:right">جمع</td><td>${F(tQ)}</td><td></td><td>${F(tG)}</td><td>${tD?F(tD):'—'}</td><td>${tS?F(tS):'—'}</td><td>${tO?F(tO):'—'}</td><td>${F(tT)}</td><td></td></tr>
     </tbody></table></div>
-    <p style="font-size:10.5px;color:var(--tx2);margin-top:6px;line-height:2">بهای تمام‌شدهٔ واحد = (تعداد × فی − تخفیف + کرایه حمل + سهم سایر هزینه‌های سرشکن‌شونده) ÷ تعداد. هر ردیف با همین بها یک «لایه» در انبار می‌سازد و فاکتورهای فروش به ترتیب تاریخ از قدیمی‌ترین لایه برمی‌دارند (FIFO). «فروش‌رفته» یعنی چند عدد از همین ردیف تا الان در فاکتورهای فروش مصرف شده. برای دیدن ریز مصرف، روی نام کالا بزن و «📒 کاردکس» را ببین.</p></div>`;
+    <p style="font-size:10.5px;color:var(--tx2);margin-top:6px;line-height:2">بهای تمام‌شدهٔ واحد = (تعداد × فی − تخفیف + کرایه حمل + سهم سایر هزینه‌های سرشکن‌شونده) ÷ تعداد. هر ردیف با همین بها وارد انبار می‌شود و میانگین موزونِ بهای آن کالا را تازه می‌کند؛ فاکتورهای فروش با میانگینِ همان لحظه از انبار کم می‌شوند. برای دیدن ریز گردش، روی نام کالا بزن و «📒 کاردکس» را ببین.</p></div>`;
 }
 window.pinvCostPanel=pinvCostPanel;
 function invCostPanel(r){
@@ -11752,7 +11949,7 @@ function invCostPanel(r){
         <td>${q.toLocaleString('fa-IR')}</td><td>${F(x.amt)}</td><td>${q?F(x.cost/q):'—'}</td><td>${F(x.cost)}</td>
         <td style="font-weight:700;color:${g<0?'var(--bad)':'var(--ok)'}">${F(g)}</td></tr>`;}).join('')}
     </tbody></table></div>
-    <p style="font-size:10.5px;color:var(--tx2);margin-top:6px">بها از فاکتورهای خرید/رسیدهای انبار به روش FIFO (اولین خرید، اولین فروش) و با سهم کرایه حمل و هزینه‌های سرشکن‌شده حساب می‌شود.${c.unknown?' ⚠️ برای ردیف‌های «بدون بهای خرید»، هیچ خرید یا قیمت خریدی روی همین کالا ثبت نشده و بها صفر فرض شده — سود واقعی کمتر است. <a style="color:var(--ac);cursor:pointer" onclick="go(\'costchk\')">🧮 کنترل و اصلاح</a>':''}</p></div>`;
+    <p style="font-size:10.5px;color:var(--tx2);margin-top:6px">بها از فاکتورهای خرید/رسیدهای انبار به روش میانگین موزون و با سهم کرایه حمل و هزینه‌های سرشکن‌شده حساب می‌شود.${c.unknown?' ⚠️ برای ردیف‌های «بدون بهای خرید»، هیچ خرید یا قیمت خریدی روی همین کالا ثبت نشده و بها صفر فرض شده — سود واقعی کمتر است. <a style="color:var(--ac);cursor:pointer" onclick="go(\'costchk\')">🧮 کنترل و اصلاح</a>':''}</p></div>`;
 }
 function invCostOf(pid){const p=recs[pid];if(!p)return 0;try{const f=fifoCalc(p);if(f.avg>0)return f.avg;}catch(e){}return +p.d.buy||0;}
 /* 🏛 درصد ارزش افزوده فاکتور رسمی به تفکیک سال شمسی — در «اطلاعات پایه» تنظیم می‌شود */
@@ -11779,11 +11976,45 @@ window.invBlcApprove=function(id,ok){
   r.u=Date.now();put(r);
   if(ok){try{postInvoice(id,true);}catch(e){}}
 };
-function invSave(status){
+/* 🔢 v3.67 — شمارهٔ سند از سرور: شمارنده روی پایگاه داده اتمی است، پس دو کاربرِ هم‌زمان هرگز یک شماره نمی‌گیرند.
+   اگر سرور در دسترس نباشد (آفلاین/بدون واسطه) یا تابعِ SQL هنوز اجرا نشده باشد، همان شمارهٔ محلی + اصلاح خودکار بعد از سینک کار می‌کند. */
+let _srvNo=0,_docSaving=false;
+async function srvNextNo(key,min){
+  if(!sb||!session)return 0;
+  try{const r=await _tmo(sb.rpc('next_doc_no',{p_key:key,p_min:+min||1}),4000);if(r&&!r.error&&+r.data>0)return +r.data;}catch(e){}
+  return 0;
+}
+function docNo(e){const loc=serNew(e,'title');return (_srvNo&&_srvNo>=loc)?_srvNo:loc;}
+async function invSave(status){
+  if(_docSaving)return;_docSaving=true;
+  try{_srvNo=0;if(invDraft&&!invDraft._editId){try{setSync('busy','🔢 گرفتن شماره از سرور…');}catch(e){}_srvNo=await srvNextNo('invoice',serNew('invoice','title'));try{setSync('ok','');}catch(e){}}
+    _invSaveCore(status);
+  }finally{_srvNo=0;_docSaving=false;}
+}
+async function pinvSave(status){
+  if(_docSaving)return;_docSaving=true;
+  try{_srvNo=0;_srvNo=await srvNextNo('purchinv',serNew('purchinv','title'));_pinvSaveCore(status);}
+  finally{_srvNo=0;_docSaving=false;}
+}
+function _invSaveCore(status){
   const _wf=status==='__wf';if(_wf)status='صادر نشده';
   if(invDraft.official==='رسمی'&&bizInvCfg(invDraft.biz).novat)invDraft.taxpct=''; // 🏛 رسمیِ بدون ارزش افزوده
   const valid=invDraft.lines.filter(l=>l.product&&(+l.qty||0)>0);
   if(!valid.length){alert('حداقل یک ردیف با کالا و تعداد لازم است');return;}
+  // 🧱 v3.66 — دروازهٔ کیفیت داده: فاکتورِ بدون کسب‌وکار در همهٔ کسب‌وکارها دیده می‌شود و گزارش‌ها را قاطی می‌کند
+  if(!invDraft.biz||!recs[invDraft.biz]){
+    const _bl=bizAll();
+    if(_bl.length===1)invDraft.biz=_bl[0].id;
+    else if(_bl.length>1){alert('کسب‌وکارِ این فاکتور مشخص نیست.\n\nاز باکس «کسب‌وکار فعال» بالای منو، کسب‌وکار را انتخاب کن و دوباره ثبت بزن.');return;}
+  }
+  if(!invDraft.customer||!recs[invDraft.customer]){alert('مشتری فاکتور انتخاب نشده است');return;}
+  if(invDraft.seller==='__site')invDraft.seller=siteSellerId(true);
+  if(!invDraft.seller||!recs[invDraft.seller]){alert('فروشندهٔ فاکتور انتخاب نشده است.\n\nاگر مشتری مستقیم از سایت خرید کرده، «🌐 سایت (فروش آنلاین)» را انتخاب کن.');return;}
+  { // 🔒 دورهٔ بسته
+    const _nd=String(dNorm(invDraft.vdate)||invDraft.vdate||today()).slice(0,10);
+    const _od=invDraft._editId&&recs[invDraft._editId]?String(ds(recs[invDraft._editId].d.date)||'').slice(0,10):'';
+    if(isLocked(_nd)||(_od&&isLocked(_od))){alert(lockMsg());return;}
+  }
   /* ✏️ حالت ویرایش: به‌روزرسانی درجا + ثبت در تاریخچه؛ وصولی‌ها و اقساط دست نمی‌خورند */
   if(invDraft._editId){
     const r=recs[invDraft._editId];if(!r||r.del){alert('فاکتور یافت نشد');return;}
@@ -11792,7 +12023,7 @@ function invSave(status){
     r.d={...r.d,natid:String(invDraft.natid||'').trim()||undefined,title:invDraft.desc||r.d.title,biz:invDraft.biz?[invDraft.biz]:[],
       customer:invDraft.customer?[invDraft.customer]:[],referrer:invDraft.referrer?[invDraft.referrer]:[],seller:invDraft.seller?[invDraft.seller]:[],
       orgu:invDraft.orgu?[invDraft.orgu]:r.d.orgu||[],
-      official:invDraft.official||'غیررسمی',warranty:invDraft.warranty||undefined,date:{s:dNorm(invDraft.vdate)||invDraft.vdate||today()},
+      official:invDraft.official==='رسمی'?'رسمی':'غیررسمی',chan:INV_CHANS.includes(invDraft.chan)?invDraft.chan:'آفلاین',ctype:INV_TYPES.includes(invDraft.ctype)?invDraft.ctype:'عادی',warranty:invDraft.warranty||undefined,date:{s:dNorm(invDraft.vdate)||invDraft.vdate||today()},
       due:invDraft.due?{s:dNorm(invDraft.due)||invDraft.due}:null,
       disc:+invDraft.disc||0,discpct:+invDraft.discpct||0,taxpct:+invDraft.taxpct||0,ship:+invDraft.ship||0,
       note:invDraft.note,payterm:invDraft.payterm||'',payterms:invDraft.payterms||'',delivterms:invDraft.delivterms||''};
@@ -11849,7 +12080,7 @@ function invSave(status){
     }
   }
   const iid=uid();
-  const num=serNew('invoice','title');
+  const num=docNo('invoice');
   const _seqt=Date.now();
   const _tot=invTotalsDraft().total;
   const paid=invDraft.paymode==='نقدی'?_tot:invDraft.paymode==='بخشی'?Math.min(_tot,+faNum(String(invDraft.paidAmt||0)).replace(/[,،٬\s]/g,'')||0):0;
@@ -11857,7 +12088,7 @@ function invSave(status){
   put({id:iid,e:'invoice',d:{title:invDraft.desc||('فاکتور '+num),seq:num,_seqt,natid:String(invDraft.natid||'').trim()||undefined,biz:invDraft.biz?[invDraft.biz]:[],
     customer:invDraft.customer?[invDraft.customer]:[],referrer:invDraft.referrer?[invDraft.referrer]:[],seller:invDraft.seller?[invDraft.seller]:[],orgu:invDraft.orgu?[invDraft.orgu]:(invDraft.seller&&recs[invDraft.seller]?relIds(recs[invDraft.seller],'orgu'):[]),kind:invDraft.kind,status:status||'صادر شده',
     date:{s:dNorm(invDraft.vdate)||invDraft.vdate||today()},due:invDraft.due?{s:dNorm(invDraft.due)||invDraft.due}:null,
-    disc:+invDraft.disc||0,discpct:+invDraft.discpct||0,official:invDraft.official||'غیررسمی',warranty:invDraft.warranty||undefined,taxpct:+invDraft.taxpct||0,ship:+invDraft.ship||0,paid,note:invDraft.note,
+    disc:+invDraft.disc||0,discpct:+invDraft.discpct||0,official:invDraft.official==='رسمی'?'رسمی':'غیررسمی',chan:INV_CHANS.includes(invDraft.chan)?invDraft.chan:'آفلاین',ctype:INV_TYPES.includes(invDraft.ctype)?invDraft.ctype:'عادی',warranty:invDraft.warranty||undefined,taxpct:+invDraft.taxpct||0,ship:+invDraft.ship||0,paid,note:invDraft.note,
     payterm:invDraft.payterm||'',payterms:invDraft.payterms||'',delivterms:invDraft.delivterms||'',validto:invDraft.validto?{s:invDraft.validto}:null,
     _blc:_blcFlag||undefined,blcap:_blcAp},u:Date.now()});
   valid.forEach(l=>{const p=recs[l.product];
@@ -11887,7 +12118,7 @@ window.invEdit=function(id){
   const lines=invLinesOf(id).map(l=>({_lineId:l.id,product:relIds(l,'product')[0]||'',qty:String(l.d.qty||''),price:String(l.d.price||''),ldisc:String(l.d.ldisc||''),mlen:String(l.d.mlen||''),warranty:l.d.warranty||''}));
   invDraft={_editId:id,desc:r.d.title||'',biz:relIds(r,'biz')[0]||'',customer:relIds(r,'customer')[0]||'',referrer:relIds(r,'referrer')[0]||'',
     seller:relIds(r,'seller')[0]||'',orgu:relIds(r,'orgu')[0]||'',kind:r.d.kind||'فاکتور فروش',
-    official:r.d.official||'غیررسمی',warranty:r.d.warranty||'',paymode:'',paidAmt:'',
+    official:invParts(r.d).tax,chan:invParts(r.d).chan||'آفلاین',ctype:invParts(r.d).ctype,warranty:r.d.warranty||'',paymode:'',paidAmt:'',
     natid:String(r.d.natid||(relIds(r,'customer')[0]&&recs[relIds(r,'customer')[0]]?recs[relIds(r,'customer')[0]].d.natid||'':'')),
     _natidAuto:String(r.d.natid||'').trim()?0:1,
     vdate:(ds(r.d.date)||today()).slice(0,10),due:r.d.due&&ds(r.d.due)?iso2jstr(ds(r.d.due)):'',
@@ -12081,9 +12312,13 @@ function invnewHTML(){
   h+=`<div class="sec"><h3>${invDraft._editId?'✏️ ویرایش '+esc(recs[invDraft._editId]&&recs[invDraft._editId].d.title||'فاکتور')+' <span style="font-size:11px;color:var(--warn);font-weight:400">— تغییرات روی همین فاکتور ذخیره می‌شود؛ وصولی‌ها و اقساط ثبت‌شده حفظ می‌شوند</span>':invDraft.kind==='پیش‌فاکتور'?'📝 صدور پیش‌فاکتور — ارسال به گردش فروش':'🧾 صدور فاکتور'}</h3>
   <div id="invhead" class="mrow${uiSimple()?' simon':''}" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px">
     <div><label ${lbl}>نوع سند</label><div style="padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg3,rgba(0,0,0,.04));font-weight:700;font-size:13px">${invDraft.kind==='پیش‌فاکتور'?'📝 پیش‌فاکتور':'🧾 فاکتور فروش'}</div></div>
-    <div><label ${lbl}>🏷 دستهٔ فاکتور</label><select onchange="invSetOfficial(this.value)">
-      ${INV_CATS.map(o2=>`<option ${(invDraft.official||'غیررسمی')===o2?'selected':''}>${o2}</option>`).join('')}</select>
+    <div><label ${lbl}>🏛 رسمی / غیررسمی</label><select onchange="invSetOfficial(this.value)">
+      ${INV_TAX.map(o2=>`<option ${(invDraft.official==='رسمی'?'رسمی':'غیررسمی')===o2?'selected':''}>${o2}</option>`).join('')}</select>
       ${invDraft.official==='رسمی'?(bizInvCfg(invDraft.biz).novat?`<div style="font-size:10px;color:var(--tx2);margin-top:2px">این کسب‌وکار: رسمی بدون ارزش افزودهٔ خودکار</div>`:`<div style="font-size:10px;color:var(--ac);margin-top:2px">ارزش افزوده ${fmtN(+invDraft.taxpct||0)}٪ خودکار اعمال شد</div>`):''}</div>
+    <div><label ${lbl}>🛒 کانال فروش</label><select onchange="invSetHead('chan',this.value)">
+      ${INV_CHANS.map(o2=>`<option ${(invDraft.chan||'آفلاین')===o2?'selected':''}>${o2}</option>`).join('')}</select></div>
+    <div><label ${lbl}>👥 نوع فروش</label><select onchange="invSetHead('ctype',this.value)">
+      ${INV_TYPES.map(o2=>`<option ${(invDraft.ctype||'عادی')===o2?'selected':''}>${o2}</option>`).join('')}</select></div>
     <div><label ${lbl}>کسب‌وکار <span style="opacity:.7">(از باکس بالای منو)</span></label>
       ${gBiz()&&recs[gBiz()]?`<div style="padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg3,rgba(0,0,0,.04));font-weight:700;font-size:13px">🧢 ${esc(recs[gBiz()].d.title)}</div>`
         :`<select onchange="setGBiz(this.value)"><option value="">— اول کسب‌وکار فعال را انتخاب کنید —</option>${bizAll().map(x=>`<option value="${x.id}">${esc(x.d.title)}</option>`).join('')}</select>`}</div>
@@ -12095,7 +12330,7 @@ function invnewHTML(){
         return `<div style="font-size:10.5px;margin-top:4px;color:${ok?'var(--tx2)':'var(--bad)'}">💳 اعتبار: بدهی ${money(du)} از سقف ${money(cr)}${ok?'':' — سقف پر است!'}</div>`;})()}</div>
     <div class="simx"><label ${lbl}>🆔 شناسه ملی مشتری <span style="opacity:.7">(برای فاکتور رسمی)</span></label><input dir="ltr" inputmode="numeric" data-nogroup="1" value="${esc(invDraft.natid!=null?invDraft.natid:(invDraft.customer&&recs[invDraft.customer]?String(recs[invDraft.customer].d.natid||''):''))}" oninput="invDraft.natid=this.value;invDraft._natidAuto=0" placeholder="مثلاً ۱۰۱۰۱۲۳۴۵۶۷"></div>
     <div class="simx"><label ${lbl}>🤝 معرف <span style="opacity:.7">(کدام مشتری معرفی کرده؟ اختیاری)</span></label><input list="dl_invcust" value="${esc(invDraft.referrer&&recs[invDraft.referrer]?recs[invDraft.referrer].d.title||'':'')}" placeholder="نام مشتری معرفی‌کننده…" onchange="invPickRef(this.value)"></div>
-    <div class="simx"><label ${lbl}>👤 فروشنده / فرد <span style="opacity:.7">(تارگت و عملکرد)</span></label><select onchange="invSetHead('seller',this.value)"><option value="">—</option>${sellers.map(x=>{const u=orguOf(x);return `<option value="${x.id}" ${x.id===invDraft.seller?'selected':''}>${esc(x.d.title)}${u?' · '+esc(u):''}</option>`;}).join('')}</select>
+    <div class="simx"><label ${lbl}>👤 فروشنده / فرد <span style="opacity:.7">(تارگت و عملکرد)</span></label><select onchange="invPickSeller(this.value)"><option value="">— انتخاب کن —</option><option value="${siteSellerId(false)||'__site'}" ${invDraft.seller&&invDraft.seller===siteSellerId(false)?'selected':''}>🌐 سایت (فروش آنلاین)</option>${sellers.filter(x=>!x.d._site).map(x=>{const u=orguOf(x);return `<option value="${x.id}" ${x.id===invDraft.seller?'selected':''}>${esc(x.d.title)}${u?' · '+esc(u):''}</option>`;}).join('')}</select>
       ${invDraft.seller&&recs[invDraft.seller]?`<div style="font-size:10px;color:var(--tx2);margin-top:2px">واحد/تیم فرد: ${esc(orguOf(recs[invDraft.seller])||'—')}</div>`:''}</div>
     <div class="simx"><label ${lbl}>🧩 واحد / تیم <span style="opacity:.7">(تارگت و عملکرد)</span></label><select onchange="invSetHead('orgu',this.value)"><option value="">— (خودکار از فرد)</option>${byE('orgunit').map(u=>`<option value="${u.id}" ${u.id===invDraft.orgu?'selected':''}>${esc(unitPath(u.id))}</option>`).join('')}</select></div>
     <div class="simx"><label ${lbl}>شماره/شرح</label><input value="${esc(invDraft.desc)}" oninput="invDraft.desc=this.value" placeholder="خودکار"></div>
@@ -12626,7 +12861,7 @@ const BIZ_METRICS=[
  {k:'recv',n:'📥 مانده طلب',fn:b=>money(bizRecv(b)),bad:b=>bizRecv(b)>0},
  {k:'pay',n:'📤 مانده بدهی',fn:b=>money(bizPay(b)),bad:b=>bizPay(b)>0},
  {k:'cash',n:'💵 مانده صندوق',fn:b=>money(bizCashBal(b)),bad:b=>bizCashBal(b)<0},
- {k:'invval',n:'📦 ارزش انبار (FIFO)',fn:b=>money(bizInvVal(b))},
+ {k:'invval',n:'📦 ارزش انبار (میانگین موزون)',fn:b=>money(bizInvVal(b))},
  {k:'chq',n:'💳 چک باز',fn:b=>money(bizChqOpen(b))},
  {k:'target',n:'🎯 میانگین تحقق تارگت',fn:b=>{const t=bizTargetAvg(b);return t==null?'—':t.toLocaleString('fa-IR')+'٪';},bad:b=>{const t=bizTargetAvg(b);return t!=null&&t<60;}}
 ];
@@ -13296,7 +13531,7 @@ function plreportHTML(){
     ${prods.map(p=>`<tr><td style="text-align:right">${esc(p.n)}</td><td>${(p.qty||0).toLocaleString('fa-IR')}</td><td>${fmtN(p.rev)}</td><td>${fmtN(p.cogs)}</td>
       <td style="font-weight:700;color:${p.gp<0?'var(--bad)':'var(--ok)'}">${fmtN(p.gp)}</td><td>${p.rev>0?(p.gp/p.rev*100).toLocaleString('fa-IR',{maximumFractionDigits:1})+'٪':'—'}</td></tr>`).join('')}
     </tbody></table></div>`:'<div class="empty">فاکتوری در این بازه نیست</div>'}
-  <p style="font-size:10.5px;color:var(--tx2);margin-top:8px">💡 درآمد = مبلغ خالصِ فاکتورها (بعد از تخفیف، بدون مالیات). بهای تمام‌شده از فاکتورهای خرید و رسیدهای انبار به روش FIFO حساب می‌شود و سهم کرایه حمل/هزینه‌های سرشکن‌شده را هم دارد؛ اگر برای کالایی خریدی ثبت نشده باشد، «قیمت خرید» خودِ کالا ملاک است. تاریخ‌ها را خالی بگذاری یعنی کل بازه.</p></div>`;
+  <p style="font-size:10.5px;color:var(--tx2);margin-top:8px">💡 درآمد = مبلغ خالصِ فاکتورها (بعد از تخفیف، بدون مالیات). بهای تمام‌شده از فاکتورهای خرید و رسیدهای انبار به روش میانگین موزون حساب می‌شود و سهم کرایه حمل/هزینه‌های سرشکن‌شده را هم دارد؛ اگر برای کالایی خریدی ثبت نشده باشد، «قیمت خرید» خودِ کالا ملاک است. تاریخ‌ها را خالی بگذاری یعنی کل بازه.</p></div>`;
 }
 /* ===== 🗒️ ثبت وقایع و پیگیری‌ها (فراگیر روی همه رکوردها) ===== */
 const EVT_IC={'یادداشت':'📝','تماس':'📞','جلسه':'🤝','پیشرفت':'✅','مشکل / مانع':'⛔','تصمیم':'⚖️','تغییر وضعیت':'🔀','پیگیری':'🔔','ارجاع':'↗️','دریافت / پرداخت':'💸'};
@@ -14043,7 +14278,7 @@ const DASHREG=[
  {k:'custdash',n:'داشبورد مشتریان',ic:'🛍️',cat:'مشتریان',d:'رتبه‌بندی مشتریان، خرید و بدهی هرکدام',s:()=>canSee('customer'),kpi:()=>[dkC('customer','مشتری')]},
  {k:'loyaldash',n:'باشگاه مشتریان',ic:'💎',cat:'مشتریان',d:'امتیاز وفاداری و سوابق استفاده از جوایز',s:()=>canSee('customer'),kpi:()=>[dkC('loyredeem','استفاده')]},
  {k:'smsdash',n:'پنل پیامک',ic:'💬',cat:'مشتریان',d:'ارسال گروهی پیامک و سابقهٔ پیام‌ها',s:()=>canSee('customer'),kpi:()=>[dkC('smslog','پیام')]},
- {k:'whdash',n:'داشبورد انبار',ic:'📦',cat:'انبار و خرید',d:'موجودی هر انبار، ارزش FIFO و کالاهای بحرانی',s:()=>canSee('product'),kpi:()=>[dkC('product','کالا'),dkC('whouse','انبار')]},
+ {k:'whdash',n:'داشبورد انبار',ic:'📦',cat:'انبار و خرید',d:'موجودی هر انبار، ارزش و کالاهای بحرانی',s:()=>canSee('product'),kpi:()=>[dkC('product','کالا'),dkC('whouse','انبار')]},
  {k:'pudash',n:'داشبورد خرید',ic:'🚚',cat:'انبار و خرید',d:'روند خرید، سفارش‌های باز و کالاهای در راه',s:()=>canSee('purchinv')||canSee('purchase'),kpi:()=>[dkC('purchinv','فاکتور خرید'),dkC('po','سفارش')]},
  {k:'supdash',n:'تأمین‌کنندگان',ic:'🏭',cat:'انبار و خرید',d:'امتیاز تأمین‌کنندگان، بدهی و آخرین قیمت‌ها',s:()=>canSee('crm'),kpi:()=>[dkC('crm','تأمین‌کننده'),dkC('rfq','استعلام')]},
  {k:'pldash',n:'مالی (سود و زیان)',ic:'💰',cat:'مالی',d:'صورت سود و زیان ماهانه و روند درآمد/هزینه',s:()=>canSee('plfin'),kpi:()=>[dkC('plmonth','دوره'),dkC('expense','هزینه')]},
@@ -15093,7 +15328,7 @@ function cellHTML(r,f){
   const v=r.d[f.k];
   if(r.e==='lead'&&f.k==='lstatus')return leadStatusSel(r);
   if(r.e==='invoice'&&f.k==='kind')return `<span class="tag ${v===INV_KIND_PROF?'y':'g'}">${esc(invKindFa(v))}</span>`;
-  if(r.e==='invoice'&&f.k==='official')return `<span class="tag ${v==='رسمی'?'b':v==='تعمیرات'?'y':''}">${esc(invCatFa(v))}</span>`;
+  if(r.e==='invoice'&&f.k==='official')return invCatTags(r);
   if(f.t===REL)return relIds(r,f.k).map(id=>`<span class="tag">${esc(nameOf(id))}</span>`).join('')||'—';
   if(f.t===SEL||f.t===STA)return v?`<span class="tag ${tagCls(v)}">${esc(STATFA[v]||v)}</span>`:'—';
   if(f.t===MUL)return (v||[]).map(x=>`<span class="tag">${esc(x)}</span>`).join('')||'—';
@@ -16180,7 +16415,7 @@ function whRefDate(biz){ // تاریخ مرجع = جدیدترین رویداد 
 function whDays(from,to){ if(!from||!to)return null; const a=new Date(from+'T00:00:00Z'),b=new Date(to+'T00:00:00Z'); if(isNaN(a)||isNaN(b))return null; return Math.round((b-a)/86400000); }
 /* ═══════ 🏬 موتور انبارداری چندانباره (آبشاری: انبار › کسب‌وکار › شرکت › هلدینگ) ═══════
    قاعده: تعدادِ موجودی به تفکیک انبار محاسبه می‌شود، اما ارزش‌گذاری و بهای تمام‌شده
-   همان موتور FIFO کلِ کالا است؛ ارزش هر انبار = تعدادِ همان انبار × بهای میانگین FIFO کالا.
+   همان موتور FIFO کلِ کالا است؛ ارزش هر انبار = تعدادِ همان انبار × بهای میانگین موزون کالا.
    اسنادِ اثرگذار: خرید، فروش سریع، ردیف‌های فاکتور (از طریق رکوردهای خودکار)، ضایعات،
    انتقال بین انبارها و اصلاحِ انبارگردانی. */
 let _whQtyCache=null,_whMigDone=false;
@@ -16428,7 +16663,7 @@ function whTreeHTML(){
       });
     });
   });
-  h+=`<div style="font-size:11px;color:var(--tx2);margin-top:8px">ارزش هر انبار = تعدادِ همان انبار × بهای میانگینِ FIFO کالا؛ بهای تمام‌شده و سود همچنان در سطح کل کالا و با موتور FIFO محاسبه می‌شود.</div></div>`;
+  h+=`<div style="font-size:11px;color:var(--tx2);margin-top:8px">ارزش هر انبار = تعدادِ همان انبار × بهای میانگین موزونِ کالا؛ بهای تمام‌شده و سود همچنان در سطح کل کالا و با موتور میانگین موزون محاسبه می‌شود.</div></div>`;
   return h;
 }
 window.whTreeHTML=whTreeHTML;
@@ -16908,10 +17143,10 @@ function whdashHTML(){
   h+=`<div class="sec"><h3>📈 روند ارزش انبار <span style="flex:1"></span>
     ${MODES.map(([k,n])=>`<button class="btn ${k===view.whMode?'':'gh'} sm" onclick="view.whMode='${k}';render()">${n}</button>`).join('')}</h3>
     ${whAreaSVG(pts)}
-    <div style="font-size:10.5px;color:var(--tx2);margin-top:4px">ارزش انبار = موجودی هر لحظه × بهای واحد (FIFO) — برای هر دوره تا پایان همان بازه محاسبه می‌شود</div></div>`;
+    <div style="font-size:10.5px;color:var(--tx2);margin-top:4px">ارزش انبار = موجودی هر لحظه × بهای واحد (میانگین موزون) — برای هر دوره تا پایان همان بازه محاسبه می‌شود</div></div>`;
   // کارت‌های شاخص
   h+=`<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px">
-    ${kcard('val','💰 ارزش کل انبار (FIFO)',money(totVal))}
+    ${kcard('val','💰 ارزش کل انبار (میانگین موزون)',money(totVal))}
     ${kcard('qty','📦 تعداد کل واحد',totQty.toLocaleString('fa-IR'),false,items.toLocaleString('fa-IR')+' قلم دارای موجودی')}
     ${kcard('turn','🔄 نرخ گردش موجودی',turn.toLocaleString('fa-IR',{maximumFractionDigits:2})+'× در سال',turn<1&&totVal>0,'بهای فروش سالانه ÷ ارزش انبار')}
     ${kcard('cover','⏳ روز پوشش موجودی (تعدادی)',dio==null?'—':Math.round(dio).toLocaleString('fa-IR')+' روز',dio!=null&&dio>180,noSaleN?noSaleN.toLocaleString('fa-IR')+' کالای بدون فروش اخیر':'')}
@@ -16961,7 +17196,7 @@ function whdashHTML(){
           <td style="font-size:11px">${Object.entries(x.uses).map(([u,q])=>esc(u)+' ('+q.toLocaleString('fa-IR')+')').join(' │ ')}</td></tr>`).join('')}
         <tr style="font-weight:800;background:rgba(255,255,255,.03)"><td style="text-align:right">جمع</td><td>${gTot.qty.toLocaleString('fa-IR')}</td><td>${money(gTot.cost)}</td><td>${money(gTot.sell)}</td><td></td></tr>
       </tbody></table></div>
-      <div style="font-size:10.5px;color:var(--tx2);margin-top:6px">این خروج‌ها درآمد ندارند، پس در سود فروش نمی‌آیند؛ ولی موجودی تعدادی و ارزش FIFO انبار را دقیقاً مثل ضایعات کم می‌کنند.</div>`;}
+      <div style="font-size:10.5px;color:var(--tx2);margin-top:6px">این خروج‌ها درآمد ندارند، پس در سود فروش نمی‌آیند؛ ولی موجودی تعدادی و ارزش انبار را دقیقاً مثل ضایعات کم می‌کنند.</div>`;}
     h+=`</div>`;
   }
   // 🕰 تفکیک ارزش انبار بر اساس مدت ماندگاری (aging)
@@ -16971,7 +17206,7 @@ function whdashHTML(){
     <div class="tblwrap"><table><thead><tr><th>بازه ماندگاری</th><th>ارزش</th><th>٪ انبار</th><th>تعداد واحد</th></tr></thead><tbody>
       ${aging.map(a=>`<tr><td style="text-align:right"><span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:${a.col};margin-inline-end:6px"></span>${a.label}</td><td>${money(a.val)}</td><td style="color:${a.lo>=60&&a.val>0?'var(--bad)':'inherit'}">${(a.val/agTot*100).toLocaleString('fa-IR',{maximumFractionDigits:1})}٪</td><td>${a.qty.toLocaleString('fa-IR')}</td></tr>`).join('')}
     </tbody></table></div>
-    <div style="font-size:10.5px;color:var(--tx2);margin-top:6px">سن هر جنس = فاصله تاریخ ورودش به انبار (لایه FIFO) تا تاریخ مرجع (جدیدترین رویداد داده). هرچه به سمت راست‌تر، سرمایه بیشتر خوابیده.</div></div>`;
+    <div style="font-size:10.5px;color:var(--tx2);margin-top:6px">سن هر جنس = فاصله تاریخ ورودش به انبار (ورود) تا تاریخ مرجع (جدیدترین رویداد داده). هرچه به سمت راست‌تر، سرمایه بیشتر خوابیده.</div></div>`;
   // جدول‌ها
   const tbl=(title,list,cols)=>`<div class="sec"><h3>${title}</h3>${list.length?`<div class="tblwrap" style="max-height:300px;overflow:auto"><table><thead><tr>${cols.map(c=>`<th style="${c[2]||''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${list.map(x=>`<tr>${cols.map(c=>`<td style="${c[2]||''}">${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`:'<div class="empty" style="padding:14px">موردی نیست ✅</div>'}</div>`;
   // 🔽 جزئیات آبشاری کارت انتخاب‌شده (کلیک روی هر کارت این جدول را باز می‌کند)
@@ -17208,13 +17443,13 @@ function ceodashHTML(){
       ['retloss','↩️ ضرر مرجوعی/گارانتی/ضایعات',money(retLoss),retLoss>0,'از سرفصل‌های هزینه'],
     ],
     stock:[
-      ['totval','ارزش کل موجودی (FIFO)',money(totVal)],
+      ['totval','ارزش کل موجودی (میانگین موزون)',money(totVal)],
       ['staleval','ارزش موجودی راکد ('+SD.toLocaleString('fa-IR')+' روز بدون فروش)',money(staleVal),stalePct>30],
       ['stalepct','درصد راکد از کل انبار',Math.round(stalePct).toLocaleString('fa-IR')+'٪',stalePct>30],
       ['locked','سرمایه قفل‌شده در انبار',money(staleVal+stock.filter(x=>x.cover>SD&&x.cover<9999&&x.st>0&&!stale60.includes(x)).reduce((a,x)=>a+x.val,0)),false,'راکد + اضافه‌موجودی'],
       ['turn','نرخ گردش موجودی (دوره)',totVal>0?(cogs/totVal).toLocaleString('fa-IR',{maximumFractionDigits:2}):'—'],
       ['risk','کالاهای در خطر اتمام (<۷ روز)',outAge.length.toLocaleString('fa-IR'),outAge.length>0],
-      ['age','⏳ میانگین عمر موجودی (وزنی بر ارزش)',avgAge==null?'—':Math.round(avgAge).toLocaleString('fa-IR')+' روز',avgAge!=null&&avgAge>120,'از تاریخ ورود لایه‌های FIFO'],
+      ['age','⏳ میانگین عمر موجودی (وزنی بر ارزش)',avgAge==null?'—':Math.round(avgAge).toLocaleString('fa-IR')+' روز',avgAge!=null&&avgAge>120,'از تاریخ ورود ورودها'],
       ['stk2sale','نسبت موجودی به فروش ماهانه',stk2sale==null?'—':stk2sale.toLocaleString('fa-IR',{maximumFractionDigits:2})+'×',stk2sale!=null&&stk2sale>3,'بالای ۳ یعنی انبار تورمی'],
       ['onorder','📥 سفارش در راه',onOrdQty?onOrdQty.toLocaleString('fa-IR')+' واحد':'—',false,onOrdSkus.toLocaleString('fa-IR')+' قلم کالا (درخواست خریدِ تبدیل‌شده به سفارش)'],
     ],
@@ -19184,7 +19419,7 @@ function priceIntelHTML(pid){
   const avg=q.length?Math.round(q.reduce((a,x)=>a+x.price,0)/q.length):0;
   const chips=[];
   if(lastBuy&&lastBuy.price>0)chips.push(`<div class="chip">🛒 آخرین خرید: <b>${money(lastBuy.price)}</b> از ${esc(lastBuy.sup)}</div>`);
-  if(cost>0)chips.push(`<div class="chip">📊 بهای تمام‌شده (FIFO): <b>${money(cost)}</b></div>`);
+  if(cost>0)chips.push(`<div class="chip">📊 بهای تمام‌شده (میانگین موزون): <b>${money(cost)}</b></div>`);
   if(best){
     chips.push(`<div class="chip" style="border-color:var(--ok)">⚖️ بهترین استعلام: <b style="color:var(--ok)">${money(best.price)}</b> از ${esc(best.supName)}</div>`);
     if(q.length>1)chips.push(`<div class="chip">میانگین ${q.length.toLocaleString('fa-IR')} پیشنهاد: <b>${money(avg)}</b></div>`);
@@ -19847,8 +20082,8 @@ const INDICATORS=[
  {k:'sales',ic:'🛒',n:'فروش و خرید کالا — ۶ ماه اخیر',fn:dom=>{
    const mk=(rows,kind)=>rows.map(s=>({d:{date:s.d.date,kind,amount:(+s.d.qty||0)*(+s.d.price||0)+(+s.d.extra||0)}}));
    return monthlySVG([...mk(chE('sale',dom),'دریافت'),...mk(chE('purchase',dom),'پرداخت')]);}},
- {k:'fifo',ic:'💰',n:'سود محصولات (FIFO)',fn:dom=>barsMoney(chE('product',dom).map(p=>{try{return {l:p.d.title||'—',v:fifoCalc(p).profit,href:`go('rec','product','${p.id}')`};}catch(e){return null;}}),CH.good)},
- {k:'stockVal',ic:'📦',n:'ارزش انبار (FIFO)',fn:dom=>barsMoney(chE('product',dom).map(p=>{try{return {l:p.d.title||'—',v:fifoCalc(p).value,href:`go('rec','product','${p.id}')`};}catch(e){return null;}}),CH.yellow)},
+ {k:'fifo',ic:'💰',n:'سود محصولات (میانگین موزون)',fn:dom=>barsMoney(chE('product',dom).map(p=>{try{return {l:p.d.title||'—',v:fifoCalc(p).profit,href:`go('rec','product','${p.id}')`};}catch(e){return null;}}),CH.good)},
+ {k:'stockVal',ic:'📦',n:'ارزش انبار (میانگین موزون)',fn:dom=>barsMoney(chE('product',dom).map(p=>{try{return {l:p.d.title||'—',v:fifoCalc(p).value,href:`go('rec','product','${p.id}')`};}catch(e){return null;}}),CH.yellow)},
 ];
 function chSelGet(dom){
   let all={};try{all=JSON.parse(localStorage.getItem('xr_chsel')||'{}');}catch(e){}
@@ -20796,7 +21031,7 @@ function bizdashHTML(){
   const rev=sales.reduce((a,s)=>a+saleAmt(s),0);
   const cogs=purs.reduce((a,s)=>a+purchAmt(s),0);
   const chCost=chans.reduce((a,c)=>a+(c.d.cost||0),0);
-  // سود و ارزش انبار به روش FIFO
+  // سود و ارزش انبار به روش میانگین موزون
   const profit=prods.reduce((a,p)=>a+fifoCalc(p).profit,0)
     +sales.filter(s=>!relIds(s,'product').length).reduce((a,s)=>a+saleAmt(s),0); // فروش بدون کالا: کل مبلغ
   const recv=sales.filter(s=>s.d.kind==='اعتباری'&&!s.d.settled).reduce((a,s)=>a+saleAmt(s),0);
@@ -20818,11 +21053,11 @@ function bizdashHTML(){
     ${card('🚚 هزینه خرید',abbrN(cogs))}
     ${card('📣 هزینه کانال/تبلیغات',abbrN(chCost))}
     ${card('📈 سود ناخالص',abbrN(profit-chCost),profit-chCost<0?'var(--bad)':'var(--ok)')}
-    ${card('💰 سود فروش کالاها (FIFO)',abbrN(goodsProfit),goodsProfit<0?'var(--bad)':'var(--ok)')}
+    ${card('💰 سود فروش کالاها (میانگین موزون)',abbrN(goodsProfit),goodsProfit<0?'var(--bad)':'var(--ok)')}
     ${card('🧾 مطالبات (فروش نسیه)',abbrN(recv),recv?'var(--warn)':null)}
     ${card('💳 بدهی به تامین‌کنندگان',abbrN(pay),pay?'var(--warn)':null)}
     ${card('📦 موجودی انبار (تعدادی)',stockQty)}
-    ${card('📦 ارزش انبار (FIFO)',abbrN(stockVal))}
+    ${card('📦 ارزش انبار (میانگین موزون)',abbrN(stockVal))}
   </div>`;
   // فروش/خرید ماهانه این کسب‌وکار (۶ ماه)
   const now=new Date();const [cy,cm]=g2j(now.getFullYear(),now.getMonth()+1,now.getDate());
@@ -20846,7 +21081,7 @@ function bizdashHTML(){
     <div class="sec"><h3>💳 فروش و خرید — ۶ ماه اخیر</h3>
       <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto" dir="ltr">
       <line x1="0" x2="${W}" y1="${H-pb}" y2="${H-pb}" stroke="#383a35" stroke-width="1.5"/>${bars}${labels}</svg></div>
-    <div class="sec"><h3>📦 سود کالا به کالا (FIFO)</h3>
+    <div class="sec"><h3>📦 سود کالا به کالا (میانگین موزون)</h3>
       ${prodBars.length?prodBars.map(x=>`<div style="margin:8px 0;cursor:pointer" onclick="${x.href}">
         <div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:3px">
           <span>${esc(x.l)}</span><b style="color:${x.v<0?'var(--bad)':'#ecd98f'}">${abbrN(x.v)}</b></div>
@@ -20854,14 +21089,14 @@ function bizdashHTML(){
       </div>`).join(''):'<div class="empty">فروشی ثبت نشده</div>'}</div>
   </div>
   <div class="sec relsec"><h3>📦 موجودی انبار <span style="flex:1"></span></h3>
-    ${prods.length?`<div class="tblwrap"><table><thead><tr><th>کالا</th><th>گروه</th><th>موجودی فعلی</th><th>حداقل</th><th>میانگین بهای FIFO</th><th>ارزش انبار (FIFO)</th></tr></thead><tbody>
+    ${prods.length?`<div class="tblwrap"><table><thead><tr><th>کالا</th><th>گروه</th><th>موجودی فعلی</th><th>حداقل</th><th>میانگین موزون بها</th><th>ارزش انبار (میانگین موزون)</th></tr></thead><tbody>
     ${prods.map(p=>{const st=stockNow(p);const f=fifoCalc(p);const low=p.d.minstock!=null&&st<p.d.minstock;
       return `<tr onclick="go('rec','product','${p.id}')"><td>${esc(p.d.title)}${f.shortage>0?' <span class="tag r" title="فروش بیش از موجودی ثبت‌شده">!</span>':''}</td><td>${esc(p.d.grp||'—')}</td>
       <td style="color:${low?'var(--bad)':'var(--tx)'}">${st.toLocaleString('fa-IR')}${low?' ⚠️':''}</td>
       <td>${fmtN(p.d.minstock)}</td><td>${abbrN(f.avg)}</td><td>${abbrN(f.value)}</td></tr>`;}).join('')}
     </tbody></table></div>`:'<div class="empty">کالایی ثبت نشده</div>'}</div>
-  <div class="sec relsec"><h3>🧾 سود هر فاکتور فروش (FIFO)</h3>
-    ${sales.length?`<div class="tblwrap"><table><thead><tr><th>فاکتور</th><th>کالا</th><th>تعداد</th><th>مبلغ فروش</th><th>سود (FIFO)</th><th>تاریخ</th></tr></thead><tbody>
+  <div class="sec relsec"><h3>🧾 سود هر فاکتور فروش (میانگین موزون)</h3>
+    ${sales.length?`<div class="tblwrap"><table><thead><tr><th>فاکتور</th><th>کالا</th><th>تعداد</th><th>مبلغ فروش</th><th>سود (میانگین موزون)</th><th>تاریخ</th></tr></thead><tbody>
     ${sales.slice().sort((a,b)=>(ds(b.d.date)||'').localeCompare(ds(a.d.date)||'')).slice(0,15).map(s=>{
       const pr=saleProfit(s);
       return `<tr onclick="go('rec','sale','${s.id}')"><td>${esc(s.d.title)}</td>
@@ -21947,10 +22182,10 @@ function pldashHTML(){
   h+=`<div class="sec" style="border:1px solid ${worst>5?'var(--warn)':'var(--ok)'}"><div style="font-weight:800;margin-bottom:6px">🔍 کنترل مغایرت دقیق با سیستم — سال ${yr}</div>
     <div class="tblwrap"><table style="font-size:11.5px"><thead><tr><th style="text-align:right">قلم</th><th>سود و زیان (ریال)</th><th>سیستم عملیاتی (ریال)</th><th>مغایرت</th><th>وضعیت</th></tr></thead><tbody>
       <tr><td style="text-align:right">فروش خالص</td><td style="text-align:center">${money(plNet)}</td><td style="text-align:center">${money(sysSale)}</td><td style="text-align:center">${vcell(dSale,5)}</td><td style="text-align:center">${dSale==null?'—':Math.abs(dSale)<=5?'✅ هم‌خوان':'⚠️ بررسی'}</td></tr>
-      <tr><td style="text-align:right">بهای تمام‌شدهٔ کالای فروش‌رفته (FIFO)</td><td style="text-align:center">${money(plCogs)}</td><td style="text-align:center">${noPur?'<span style="color:var(--tx2)">داده خرید ناکافی</span>':money(sysCogs)}</td><td style="text-align:center">${noPur?'—':vcell(dCogs,5)}</td><td style="text-align:center">${noPur?'—':(Math.abs(dCogs)<=5?'✅ هم‌خوان':'⚠️ بررسی')}</td></tr>
+      <tr><td style="text-align:right">بهای تمام‌شدهٔ کالای فروش‌رفته (میانگین موزون)</td><td style="text-align:center">${money(plCogs)}</td><td style="text-align:center">${noPur?'<span style="color:var(--tx2)">داده خرید ناکافی</span>':money(sysCogs)}</td><td style="text-align:center">${noPur?'—':vcell(dCogs,5)}</td><td style="text-align:center">${noPur?'—':(Math.abs(dCogs)<=5?'✅ هم‌خوان':'⚠️ بررسی')}</td></tr>
       <tr style="font-weight:800"><td style="text-align:right">سود ناخالص</td><td style="text-align:center">${money(plGross)}</td><td style="text-align:center">${noPur?'—':money(sysGross)}</td><td style="text-align:center">${noPur?'—':vcell(dGross,8)}</td><td style="text-align:center">${noPur?'—':(Math.abs(dGross)<=8?'✅ هم‌خوان':'⚠️ بررسی')}</td></tr>
     </tbody></table></div>
-    <div style="font-size:10.5px;color:var(--tx2);margin-top:6px">«بهای تمام‌شدهٔ سیستم» با موتور FIFO محاسبه می‌شود: اول‌دورهٔ انبار + خریدهای همان سال − موجودی پایان دوره، به تفکیک هر فاکتور فروش. برای مقایسهٔ دقیق، خرید و فروش تراکنشی همان سال باید در سیستم ثبت شده باشد. مغایرت زیر ۵٪ (فروش/بها) یعنی دادهٔ عملیاتی و حسابداری هم‌خوان‌اند؛ مغایرت بالا یعنی فاکتور خرید/فروشی جا افتاده یا اضافه ثبت شده — همین‌جا کنترلش کن.${noPur?' <b style="color:var(--warn)">اکنون خرید تراکنشیِ کافی برای این سال ثبت نشده، پس بهای تمام‌شده قابل مقایسه نیست.</b>':''}</div></div>`;
+    <div style="font-size:10.5px;color:var(--tx2);margin-top:6px">«بهای تمام‌شدهٔ سیستم» با موتور میانگین موزون محاسبه می‌شود: اول‌دورهٔ انبار + خریدهای همان سال − موجودی پایان دوره، به تفکیک هر فاکتور فروش. برای مقایسهٔ دقیق، خرید و فروش تراکنشی همان سال باید در سیستم ثبت شده باشد. مغایرت زیر ۵٪ (فروش/بها) یعنی دادهٔ عملیاتی و حسابداری هم‌خوان‌اند؛ مغایرت بالا یعنی فاکتور خرید/فروشی جا افتاده یا اضافه ثبت شده — همین‌جا کنترلش کن.${noPur?' <b style="color:var(--warn)">اکنون خرید تراکنشیِ کافی برای این سال ثبت نشده، پس بهای تمام‌شده قابل مقایسه نیست.</b>':''}</div></div>`;
   // ساختار هزینه (آبشاری)
   const opexLines=finLines().filter(l=>l.sec==='opex').map(l=>({l,v:plToman(A.v[l.k]||0,'ریال')})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
   const opexTot=opexLines.reduce((a,x)=>a+x.v,0)||1;
@@ -21965,7 +22200,7 @@ function pldashHTML(){
   // توصیه‌های مالی
   const rec=[];
   if(dSale!=null&&Math.abs(dSale)>5)rec.push(['🔴','مغایرت فروش','فروشِ سیستم و حسابداری '+Math.abs(dSale).toLocaleString('fa-IR')+'٪ اختلاف دارد؛ فاکتورهای ثبت‌نشده یا اضافی را پیدا و اصلاح کن.']);
-  if(!noPur&&dCogs!=null&&Math.abs(dCogs)>5)rec.push(['🟠','مغایرت بهای تمام‌شده','بهای تمام‌شدهٔ سیستم (FIFO) و حسابداری '+Math.abs(dCogs).toLocaleString('fa-IR')+'٪ اختلاف دارد؛ خرید/موجودی ثبت‌شده را با انبار تطبیق بده.']);
+  if(!noPur&&dCogs!=null&&Math.abs(dCogs)>5)rec.push(['🟠','مغایرت بهای تمام‌شده','بهای تمام‌شدهٔ سیستم (میانگین موزون) و حسابداری '+Math.abs(dCogs).toLocaleString('fa-IR')+'٪ اختلاف دارد؛ خرید/موجودی ثبت‌شده را با انبار تطبیق بده.']);
   if(c.netPct<3)rec.push(['⚠️','حاشیهٔ سود نازک','سود خالص فقط '+c.netPct.toLocaleString('fa-IR',{maximumFractionDigits:1})+'٪ درآمد است؛ روی قیمت‌گذاری و کنترل هزینه‌های بزرگ تمرکز کن.']);
   if(opexLines[0]&&opexLines[0].v/opexTot>0.3)rec.push(['🧾','تمرکز هزینه','«'+opexLines[0].l.n+'» به‌تنهایی '+Math.round(opexLines[0].v/opexTot*100).toLocaleString('fa-IR')+'٪ هزینه‌های عملیاتی است؛ بزرگ‌ترین اهرم صرفه‌جویی همین‌جاست.']);
   const gg=grow(c.gross,pcalc.gross),sg=grow(c.totalInc,pcalc.totalInc);

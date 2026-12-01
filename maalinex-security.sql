@@ -711,3 +711,30 @@ begin
 end $$;
 
 select '🔁 سینک اسناد کاربران v3.45 اعمال شد ✅' as status;
+
+-- ═══════════════════════════════════════════════════════════════════
+-- 🔢 v3.67 — شمارهٔ سند از سرور (شمارندهٔ اتمی)
+-- دو کاربرِ هم‌زمان هرگز یک شمارهٔ فاکتور نمی‌گیرند. این بخش را یک‌بار در SQL Editor اجرا کنید.
+-- ═══════════════════════════════════════════════════════════════════
+create table if not exists public.doc_counters(
+  k text primary key,
+  n bigint not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.doc_counters enable row level security;  -- بدون policy: فقط از راه تابع زیر
+
+create or replace function public.next_doc_no(p_key text, p_min bigint default 1) returns bigint
+language plpgsql security definer set search_path=public as $$
+declare v bigint;
+begin
+  if auth.uid() is null then raise exception 'not authenticated'; end if;
+  if p_key not in ('invoice','purchinv','voucher') then raise exception 'bad key'; end if;
+  insert into doc_counters(k,n) values(p_key, greatest(coalesce(p_min,1),1))
+  on conflict(k) do update set n=greatest(doc_counters.n+1, coalesce(excluded.n,1)), updated_at=now()
+  returning n into v;
+  return v;
+end $$;
+revoke all on function public.next_doc_no(text,bigint) from public;
+grant execute on function public.next_doc_no(text,bigint) to authenticated;
+
+select '🔢 شمارندهٔ اسناد v3.67 اعمال شد ✅' as status;
