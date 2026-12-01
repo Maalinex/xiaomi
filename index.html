@@ -454,11 +454,11 @@ details[data-srsec] > summary:hover{background:var(--bg3,rgba(0,0,0,.06));border
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.62</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.63</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.62</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.63</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2292,9 +2292,9 @@ function _patchCaches(old,rec){
     if(rec.e&&!rec.del){if(!rec.d||typeof rec.d!=='object')rec.d={};(_byRaw[rec.e]||(_byRaw[rec.e]=[])).push(rec);}
   }
   const e=rec.e,eo=old&&old.e,hit=x=>e===x||eo===x;
-  if(hit('sale')){_prodSaleIdx=null;_fifoCache=null;_ceoLineCache=null;_ceoDayCache=null;}
-  if(hit('waste')){_prodWasteIdx=null;_fifoCache=null;}
-  if(hit('purchase')){_prodPurchIdx=null;_fifoCache=null;}
+  if(hit('sale')){_prodSaleIdx=null;_whQtyCache=null;_fifoCache=null;_ceoLineCache=null;_ceoDayCache=null;}
+  if(hit('waste')){_prodWasteIdx=null;_whQtyCache=null;_fifoCache=null;}
+  if(hit('purchase')){_prodPurchIdx=null;_whQtyCache=null;_fifoCache=null;}
   if(hit('invoice')||hit('invline')){_invLineIdx=null;_ceoLineCache=null;_ceoDayCache=null;_whQtyCache=null;_fifoCache=null;}
   if(hit('purchinv')||hit('purchline')){_pinvLineIdx=null;_whQtyCache=null;_fifoCache=null;_pcapCache=null;_ceoLineCache=null;_ceoDayCache=null;}
   if(hit('whmove')||hit('whcount')){_whQtyCache=null;_fifoCache=null;}
@@ -5068,8 +5068,34 @@ function cpPlan(){
   // فروش بیش از خرید
   const over=all.filter(p=>!cpIsTemp(p)&&(S.buy[p.id]||0)>0&&(S.sell[p.id]||0)>((S.buy[p.id]||0)+(+p.d.stock0||0)))
     .map(p=>({p,buy:S.buy[p.id],sell:S.sell[p.id],stock0:+p.d.stock0||0}));
-  return {temps,noCost,over,S};
+  // رسیدهای با فی صفر: لایهٔ بی‌بها می‌سازند و سود را غیرواقعی نشان می‌دهند
+  const zero=[];
+  for(const id in recs){const l=recs[id];if(!l||l.del||l.e!=='purchline'||!l.d)continue;
+    if((+l.d.price||0)>0||!((+l.d.qty||0)>0))continue;
+    const inv=recs[(l.d.purchinv&&l.d.purchinv[0])||''];if(!inv||inv.del)continue;
+    const st=inv.d.status||'';if(st==='پیش‌نویس'||st==='باطل'||inv.d.kind==='پیش‌فاکتور خرید')continue;
+    const pid=(l.d.product&&l.d.product[0])||'';zero.push({l,inv,p:pid&&recs[pid]&&!recs[pid].del?recs[pid]:null});}
+  return {temps,noCost,over,zero,S};
 }
+/* 📤 v3.63 — فایل عیب‌یابی بها: فقط کالا/خرید/فروش (بدون نام مشتری و تامین‌کننده) برای بررسی دقیق محاسبه */
+function cpDiagExport(){
+  if(!canSeeCost())return;
+  const D=x=>String(ds(x)||'').slice(0,10);const o={v:'3.63',t:new Date().toISOString(),prod:[],pinv:[],pline:[],inv:[],iline:[],quick:[]};
+  for(const id in recs){const r=recs[id];if(!r||r.del||!r.d)continue;const d=r.d;
+    if(r.e==='product'){let f=null;try{f=fifoCalc(r);}catch(e){}
+      o.prod.push({id,t:d.title||'',sku:d.sku||'',sep:d.sepcodes||[],buy:+d.buy||0,s0:+d.stock0||0,tmp:cpIsTemp(r)?1:0,
+        f:f?{q:f.layerQty,val:Math.round(f.value),cogs:Math.round(f.cogs),short:f.shortage,wq:f.wasteQ}:null});}
+    else if(r.e==='purchinv')o.pinv.push({id,t:d.title||'',d:D(d.date),st:d.status||'',k:d.kind||'',cur:d.cur||'',fx:+d.fx||0,disc:+d.disc||0,cl:d.cshipLine?1:0,rcv:d.rcv?1:0,sep:d.sepkey||'',
+        costs:(Array.isArray(d.costs)?d.costs:[]).map(c=>({k:c.k,amt:+c.amt||0,cap:c.cap?1:0})),ship:+d.ship||0,u:r.u});
+    else if(r.e==='purchline')o.pline.push({id,inv:(d.purchinv&&d.purchinv[0])||'',p:(d.product&&d.product[0])||'',q:+d.qty||0,pr:+d.price||0,ld:+d.ldisc||0,cs:+d.cship||0});
+    else if(r.e==='invoice')o.inv.push({id,t:d.title||'',d:D(d.date),st:d.status||'',k:d.kind||'',disc:+d.disc||0,dp:+d.discpct||0,u:r.u});
+    else if(r.e==='invline')o.iline.push({id,inv:(d.invoice&&d.invoice[0])||'',p:(d.product&&d.product[0])||'',q:+d.qty||0,pr:+d.price||0,ld:+d.ldisc||0});
+    else if(r.e==='sale'||r.e==='purchase'||r.e==='waste')o.quick.push({id,e:r.e,p:(d.product&&d.product[0])||'',q:+d.qty||0,pr:+d.price||0,ex:+d.extra||0,d:D(d.date),k:d.kind||'',m:(d._inv||d._pinv)?1:0,cur:d.cur||''});
+  }
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));
+  a.download='xiaomi-cost-diag.json';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},400);
+}
+window.cpDiagExport=cpDiagExport;
 /* ادغام کالای موقت در کالای اصلی: همهٔ ارجاع‌ها منتقل، کد روی کالای اصلی، کالای موقت حذف */
 function cpMerge(tempId,realId,silent){
   const t=recs[tempId],r=recs[realId];if(!t||!r||t.del||r.del||t.id===r.id)return 0;
@@ -5166,12 +5192,13 @@ function costchkHTML(){
   if(!canSeeCost())return '<div class="empty">این بخش فقط برای ادمین و دسترسی «گزارش سود و زیان» است</div>';
   const P=cpPlan();const F=n=>(+n||0).toLocaleString('fa-IR');
   const autoN=P.temps.filter(x=>x.auto).length;
-  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
+  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
     <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">بهای هر فروش از رسیدِ خریدِ <b>همان کالا</b> می‌آید. اگر رسید انبار روی یک کالا و فاکتور فروش روی کالای دیگری نشسته باشد، فروش «بی‌بها» می‌شود و سود غلط درمی‌آید. این صفحه همهٔ این موارد را پیدا می‌کند و با یک کلیک درستشان می‌کند.</p>
     <div class="comp">
       <div class="chip">🧩 کالای موقت از ورود رسید: <b style="color:${P.temps.length?'var(--bad)':'var(--ok)'}">${F(P.temps.length)}</b></div>
       <div class="chip">⚠️ کالای فروخته‌شدهٔ بی‌بها: <b style="color:${P.noCost.length?'var(--bad)':'var(--ok)'}">${F(P.noCost.length)}</b></div>
-      <div class="chip">📉 فروش بیش از خرید: <b style="color:${P.over.length?'var(--warn)':'var(--ok)'}">${F(P.over.length)}</b></div></div></div>`;
+      <div class="chip">📉 فروش بیش از خرید: <b style="color:${P.over.length?'var(--warn)':'var(--ok)'}">${F(P.over.length)}</b></div>
+      <div class="chip">0️⃣ ردیف رسید با فی صفر: <b style="color:${P.zero.length?'var(--bad)':'var(--ok)'}">${F(P.zero.length)}</b></div></div></div>`;
   // ۱) کالاهای موقت
   h+=`<div class="sec" style="border-inline-start:3px solid ${P.temps.length?'var(--bad)':'var(--ok)'}"><h3>① کالاهای موقتِ ساخته‌شده از رسید انبار <span style="flex:1"></span>${autoN?`<button class="btn sm" onclick="cpMergeAuto()">🔗 ادغام خودکار ${F(autoN)} مورد قطعی</button>`:''}</h3>`;
   const LB=P.temps.length||P.noCost.length?cpLabels():{html:''};
@@ -5213,6 +5240,12 @@ function costchkHTML(){
     <div class="tblwrap"><table style="font-size:12px"><thead><tr><th style="text-align:right">کالا</th><th>خرید</th><th>اول دوره</th><th>فروش</th><th>مازاد</th></tr></thead><tbody>
     ${P.over.map(x=>`<tr><td style="text-align:right">${esc(x.p.d.title||'—')}</td><td>${F(x.buy)}</td><td>${F(x.stock0)}</td><td>${F(x.sell)}</td><td style="color:var(--warn);font-weight:700">${F(x.sell-x.buy-x.stock0)}</td></tr>`).join('')}
     </tbody></table></div></div>`;
+  // ۴) رسیدهای با فی صفر
+  if(P.zero.length)h+=`<div class="sec" style="border-inline-start:3px solid var(--bad)"><h3>④ ردیف‌های رسید/خرید با «فی» صفر</h3>
+    <p style="font-size:12px;color:var(--tx2);line-height:2">این ردیف‌ها کالا را با بهای صفر وارد انبار کرده‌اند؛ فروشِ همان کالا «بدون هزینه» حساب می‌شود و سود غیرواقعی درمی‌آید. در سپیدار فی را وارد کن و فایل را دوباره بارگذاری کن (گزینهٔ به‌روزرسانی)، یا سند را باز کن و قیمت را اصلاح کن.</p>
+    <div class="tblwrap" style="max-height:360px;overflow:auto"><table style="font-size:12px"><thead><tr><th style="text-align:right">کالا</th><th style="text-align:right">سند</th><th>تاریخ</th><th>تعداد</th></tr></thead><tbody>
+    ${P.zero.slice(0,300).map(x=>`<tr><td style="text-align:right">${esc((x.p&&x.p.d.title)||x.l.d.title||'—')}</td><td style="text-align:right"><a style="color:var(--ac);cursor:pointer" onclick="go('rec','purchinv','${x.inv.id}')">${esc(x.inv.d.title||'—')}</a></td><td dir="ltr">${x.inv.d.date&&ds(x.inv.d.date)?esc(iso2jstr(String(ds(x.inv.d.date)).slice(0,10))):'—'}</td><td>${F(+x.l.d.qty||0)}</td></tr>`).join('')}
+    </tbody></table></div>${P.zero.length>300?`<div style="font-size:11px;color:var(--tx2)">… و ${F(P.zero.length-300)} ردیف دیگر</div>`:''}</div>`;
   return h;
 }
 window.costchkHTML=costchkHTML;
@@ -6971,65 +7004,75 @@ function _fifoLines(ent){
     const pid=(l.d.product&&l.d.product[0])||'';if(pid)(m[pid]||(m[pid]=[])).push(l);}
   return _fifoCache[k]=m;
 }
+/* 🧮 v3.63 — ساختار بهای تمام‌شدهٔ یک ردیف خرید (ریال): فی − تخفیف ردیف − سهم تخفیف سرجمع + کرایه حمل + سهم سایر هزینه‌های سرشکن‌شونده
+   تنها مرجع: هم موتور FIFO و هم جدول «ساختار بهای تمام‌شده» روی فاکتور خرید از همین تابع می‌خوانند. */
+function pinvLineLanded(inv,l){
+  const qty=+l.d.qty||0;let mul=1;try{mul=curMul(inv);}catch(e){}
+  const fee=(+l.d.price||0)*mul, gross=qty*fee, ldisc=(+l.d.ldisc||0)*mul;
+  const amt=Math.max(0,gross-ldisc);
+  let sh=0;try{sh=pcapShare(inv,l)||0;}catch(e){}
+  const m=(_pcapCache&&_pcapCache[inv.id])||{tot:0,cap:0,lship:0};
+  const hd=(+inv.d.disc||0)*mul;
+  const hdisc=(hd>0&&m.tot>0)?Math.min(amt,hd*(pinvLineAmt(l)/m.tot)):0;
+  let ship=0;
+  if(inv.d.cshipLine)ship=Math.min(sh,Math.min(+l.d.cship||0,m.cap*(m.lship?(+l.d.cship||0)/m.lship:0)||0));
+  const other=Math.max(0,sh-ship);
+  const total=Math.max(0,amt-hdisc)+sh;
+  return {qty,fee,gross,ldisc,hdisc,ship,other,goods:Math.max(0,amt-hdisc),total,unit:qty>0?total/qty:0};
+}
 function _fifoCalcRaw(p){
-  const dkey=x=>(ds(x.d.date)||'9999-12-31')+'#'+String(x.u).padStart(15,'0');
-  // لایه‌های ورودی: موجودی اول دوره (به قیمت خرید واحد کالا) + خریدها به ترتیب تاریخ
-  const layers=[];
-  // تاریخ لایه اول دوره: اولین خرید یا تاریخ ثبت کالا (برای محاسبه سن ماندگاری)
+  const key=(d,u)=>(d||'9999-12-31')+'#'+String(u||0).padStart(15,'0');
+  // ── ورودی‌ها (لایه‌ها): هر خرید با بهای تمام‌شدهٔ خودش
   const buys=[];
-  purchasesOf(p.id).forEach(x=>{if(x.d._pinv)return;/* 🛡 آینهٔ فاکتور خرید — ردیف سند جداگانه شمرده می‌شود */const q=+x.d.qty||0;if(q>0)buys.push({q,c:puUnitToman(x)+((+x.d.extra||0)/q),d:ds(x.d.date)||'',u:x.u||0});});
-  (_fifoLines('purchline')[p.id]||[]).forEach(l=>{               // 🧾 ردیف‌های فاکتور خرید هم لایهٔ بهای تمام‌شده‌اند
+  (_fifoLines('purchase')[p.id]||[]).forEach(x=>{if(x.d._pinv)return;const q=+x.d.qty||0;if(q>0)buys.push({q,c:puUnitToman(x)+((+x.d.extra||0)/q),d:ds(x.d.date)||'',u:x.u||0,ref:x.id});});
+  (_fifoLines('purchline')[p.id]||[]).forEach(l=>{
     const inv=recs[relIds(l,'purchinv')[0]];if(!inv||inv.del)return;
     const stt=inv.d.status||'';if(stt==='پیش‌نویس'||stt==='باطل')return;
-    if(inv.d.kind==='پیش‌فاکتور خرید')return; // 📝 پیش‌فاکتور خرید لایه ندارد
+    if(inv.d.kind==='پیش‌فاکتور خرید')return;
     const q=(inv.d.rcv&&typeof inv.d.rcv==='object')?(+inv.d.rcv[l.id]||0):(+l.d.qty||0);if(q<=0)return;
-    let mul=1;try{mul=curMul(inv);}catch(e){}
-    let c=Math.max(0,(q*(+l.d.price||0)-(+l.d.ldisc||0))/q)*mul;
-    try{const sh=pcapShare(inv,l);if(sh>0)c+=sh/Math.max(1,(+l.d.qty||q));}catch(e){} // 🚚 سهم هزینه‌های سرشکن‌شونده
-    buys.push({q,c,d:ds(inv.d.date)||'',u:inv.u||0,ref:inv.id,lid:l.id,fee:Math.max(0,(q*(+l.d.price||0)-(+l.d.ldisc||0))/q)*mul});
+    const L=pinvLineLanded(inv,l);
+    buys.push({q,c:L.unit,d:ds(inv.d.date)||'',u:inv.u||0,ref:inv.id,lid:l.id,fee:L.fee});
   });
-  buys.sort((a,b)=>((a.d||'9999-12-31')+'#'+String(a.u).padStart(15,'0')).localeCompare((b.d||'9999-12-31')+'#'+String(b.u).padStart(15,'0')));
+  buys.sort((a,b)=>key(a.d,a.u).localeCompare(key(b.d,b.u)));
+  const layers=[];
   const s0date=(buys[0]&&buys[0].d)||(p.c?new Date(p.c).toISOString().slice(0,10):'');
-  if((p.d.stock0||0)>0)layers.push({q:p.d.stock0,c:p.d.buy||0,d:s0date,ref:'',op:1});
+  if((+p.d.stock0||0)>0)layers.push({q:+p.d.stock0,c:+p.d.buy||0,d:s0date,ref:'',op:1});
   buys.forEach(b2=>layers.push({q:b2.q,c:b2.c,d:b2.d,ref:b2.ref||'',lid:b2.lid||''}));
   const ledgerIn=layers.map(L=>({d:L.d,q:L.q,c:L.c,ref:L.ref,op:L.op}));
-  let lastCost=layers.length?layers[layers.length-1].c:(p.d.buy||0);
-  // مصرف لایه‌ها با فروش‌ها به ترتیب تاریخ
-  let profit=0,cogs=0,shortage=0;const bySale={},costBySale={},shortBySale={};
-  const sells=[];
-  salesOf(p.id).forEach(s2=>{if(s2.d._inv)return;/* 🛡 آینهٔ فاکتور فروش */sells.push({id:s2.id,q:+s2.d.qty||0,price:+s2.d.price||0,extra:+s2.d.extra||0,d:ds(s2.d.date)||'',u:s2.u||0});});
-  (_fifoLines('invline')[p.id]||[]).forEach(l=>{                 // 🧾 ردیف‌های فاکتور فروش هم مصرف‌کنندهٔ لایه‌ها هستند
+  let lastCost=layers.length?layers[layers.length-1].c:(+p.d.buy||0);
+  // ── خروجی‌ها: فروش‌ها و ضایعات، همه با هم به ترتیب تاریخ
+  const outs=[];
+  (_fifoLines('sale')[p.id]||[]).forEach(s2=>{if(s2.d._inv)return;const q=+s2.d.qty||0;if(q>0)outs.push({id:s2.id,q,price:+s2.d.price||0,extra:+s2.d.extra||0,d:ds(s2.d.date)||'',u:s2.u||0});});
+  (_fifoLines('invline')[p.id]||[]).forEach(l=>{
     const inv=recs[relIds(l,'invoice')[0]];if(!inv||inv.del)return;
-    if((inv.d.kind||'')==='پیش‌فاکتور')return; // فاکتورِ بدون نوع (قدیمی) هم فروش است
+    if((inv.d.kind||'')==='پیش‌فاکتور')return;
     const stt=inv.d.status||'';if(stt==='پیش‌نویس'||stt==='باطل')return;
     const q=+l.d.qty||0;if(q<=0)return;
-    sells.push({id:l.id,q,price:+l.d.price||0,extra:+l.d.ldisc||0,d:ds(inv.d.date)||'',u:inv.u||0});
+    outs.push({id:l.id,q,price:+l.d.price||0,extra:+l.d.ldisc||0,d:ds(inv.d.date)||'',u:inv.u||0});
   });
-  sells.sort((a,b)=>((a.d||'9999-12-31')+'#'+String(a.u).padStart(15,'0')).localeCompare((b.d||'9999-12-31')+'#'+String(b.u).padStart(15,'0')));
-  const partsBySale={};
-  sells.forEach(s=>{
-      let need=s.q, cost=0;const parts=partsBySale[s.id]=[];
-      while(need>0&&layers.length){
-        const L=layers[0], take=Math.min(need,L.q);
-        cost+=take*L.c; L.q-=take; need-=take;parts.push({q:take,c:L.c,ref:L.ref});
-        if(L.q<=0)layers.shift(); else lastCost=L.c;
-      }
-      if(need>0){cost+=need*lastCost;shortage+=need;shortBySale[s.id]=need;parts.push({q:need,c:lastCost,short:1});} // فروش بیش از موجودی: با آخرین بهای شناخته‌شده
-      cogs+=cost;
-      const pr=s.q*s.price-s.extra-cost;
-      bySale[s.id]=pr; costBySale[s.id]=cost; profit+=pr;
-    });
-  // 🗑 مصرف لایه‌ها بابت ضایعات (خروج از انبار) — پس از فروش‌ها
-  let wasteCost=0,wasteQ=0;
-  wasteOf(p.id).slice().sort((a,b)=>dkey(a).localeCompare(dkey(b))).forEach(w=>{
-    let need=+w.d.qty||0;wasteQ+=need;
-    while(need>0&&layers.length){const L=layers[0],take=Math.min(need,L.q);wasteCost+=take*L.c;L.q-=take;need-=take;if(L.q<=0)layers.shift();else lastCost=L.c;}
-    if(need>0)wasteCost+=need*lastCost;
+  (_fifoLines('waste')[p.id]||[]).forEach(w=>{if(!wIsOut(w))return;const q=+w.d.qty||0;if(q>0)outs.push({id:w.id,q,price:0,extra:0,d:ds(w.d.date)||'',u:w.u||0,w:1});});
+  outs.sort((a,b)=>key(a.d,a.u).localeCompare(key(b.d,b.u)));
+  let profit=0,cogs=0,shortage=0,wasteCost=0,wasteQ=0;
+  const bySale={},costBySale={},shortBySale={},partsBySale={},zeroBySale={},usedByLid={};
+  outs.forEach(s=>{
+    let need=s.q,cost=0;const parts=partsBySale[s.id]=[];
+    while(need>0&&layers.length){
+      const L=layers[0],take=Math.min(need,L.q);
+      cost+=take*L.c;L.q-=take;need-=take;parts.push({q:take,c:L.c,ref:L.ref});
+      if(L.lid)usedByLid[L.lid]=(usedByLid[L.lid]||0)+take;
+      if(!(L.c>0))zeroBySale[s.id]=(zeroBySale[s.id]||0)+take;
+      if(L.q<=1e-9)layers.shift();else lastCost=L.c;
+    }
+    if(need>0){cost+=need*lastCost;if(!s.w){shortage+=need;shortBySale[s.id]=need;}parts.push({q:need,c:lastCost,short:1});}
+    costBySale[s.id]=cost;
+    if(s.w){wasteCost+=cost;wasteQ+=s.q;return;}
+    cogs+=cost;const pr=s.q*s.price-s.extra-cost;bySale[s.id]=pr;profit+=pr;
   });
   const value=layers.reduce((a,L)=>a+L.q*L.c,0);
-  const qty=layers.reduce((a,L)=>a+L.q,0)-0;
-  const oldestDate=layers.length?layers[0].d:''; // تاریخ قدیمی‌ترین جنسِ باقی‌مانده در انبار
-  return {value,profit,cogs,shortage,layerQty:qty,avg:qty>0?value/qty:lastCost,bySale,costBySale,shortBySale,partsBySale,ledgerIn,sellsOrd:sells.map(x=>({id:x.id,q:x.q,d:x.d,price:x.price,extra:x.extra})),hasCost:(buys.length>0||(+p.d.buy||0)>0),layers:layers.map(L=>({q:L.q,c:L.c,d:L.d})),oldestDate,wasteCost,wasteQ};
+  const qty=layers.reduce((a,L)=>a+L.q,0);
+  const oldestDate=layers.length?layers[0].d:'';
+  return {value,profit,cogs,shortage,layerQty:qty,avg:qty>0?value/qty:lastCost,bySale,costBySale,shortBySale,partsBySale,zeroBySale,usedByLid,ledgerIn,
+    sellsOrd:outs.map(x=>({id:x.id,q:x.q,d:x.d,price:x.price,extra:x.extra,w:x.w})),hasCost:(buys.length>0||(+p.d.buy||0)>0),layers:layers.map(L=>({q:L.q,c:L.c,d:L.d})),oldestDate,wasteCost,wasteQ};
 }
 function productProfit(p){return fifoCalc(p).profit;} // سود تحقق‌یافته FIFO
 function stockValue(p){return fifoCalc(p).value;}     // ارزش انبار FIFO
@@ -11498,7 +11541,7 @@ function invLineCost(l){ // {cost, known, short}
   const q=+l.d.qty||0;
   if(!p)return {cost:0,known:false,short:0};
   let f=null;try{f=fifoCalc(p);}catch(e){}
-  if(f&&f.costBySale&&f.costBySale[l.id]!=null)return {cost:f.costBySale[l.id],known:!!f.hasCost,short:f.hasCost?((f.shortBySale&&f.shortBySale[l.id])||0):0};
+  if(f&&f.costBySale&&f.costBySale[l.id]!=null)return {cost:f.costBySale[l.id],known:!!f.hasCost,short:f.hasCost?((f.shortBySale&&f.shortBySale[l.id])||0):0,zero:(f.zeroBySale&&f.zeroBySale[l.id])||0};
   const u=(f&&f.avg>0)?f.avg:(+p.d.buy||0);
   return {cost:q*u,known:u>0,short:0};
 }
@@ -11507,12 +11550,12 @@ function saleRecCost(x){ // فروش سریع (sale) — بها از همان م
   try{const f=fifoCalc(p);if(f.costBySale&&f.costBySale[x.id]!=null)return f.costBySale[x.id];return (+x.d.qty||0)*(f.avg||+p.d.buy||0);}catch(e){return (+x.d.qty||0)*(+p.d.buy||0);}
 }
 function invCogs(inv){
-  let cogs=0,unknown=0,short=0;const lines=[];
-  invLinesOf(inv.id).forEach(l=>{const c=invLineCost(l);cogs+=c.cost;if(!c.known)unknown++;short+=c.short;
-    lines.push({l,cost:c.cost,known:c.known,short:c.short,amt:invLineAmt(l)});});
+  let cogs=0,unknown=0,short=0,zero=0;const lines=[];
+  invLinesOf(inv.id).forEach(l=>{const c=invLineCost(l);cogs+=c.cost;if(!c.known)unknown++;short+=c.short;zero+=(c.zero||0);
+    lines.push({l,cost:c.cost,known:c.known,short:c.short,zero:c.zero||0,amt:invLineAmt(l)});});
   let base=0;try{base=invCalc(inv).base;}catch(e){}
   const gp=base-cogs;
-  return {cogs,base,gp,margin:base>0?gp/base*100:0,unknown,short,lines};
+  return {cogs,base,gp,margin:base>0?gp/base*100:0,unknown,short,zero,lines};
 }
 /* 📒 v3.61 — کاردکس کالا: هر خرید با بهای تمام‌شده وارد انبار، هر فروش به روش FIFO خارج — همان محاسبه‌ای که همهٔ گزارش‌ها از آن می‌خوانند */
 function kardexHTML(p){
@@ -11522,11 +11565,11 @@ function kardexHTML(p){
   const docOf=id=>{const x=recs[id];if(!x)return {t:'—'};
     if(x.e==='invline'){const v=recs[relIds(x,'invoice')[0]];return v?{t:'🧾 '+(v.d.title||'فاکتور'),go:`go('rec','invoice','${v.id}')`}:{t:'—'};}
     if(x.e==='purchinv')return {t:'📥 '+(x.d.title||'خرید'),go:`go('rec','purchinv','${x.id}')`};
-    return {t:'⚡ '+(x.d.title||'فروش سریع'),go:`go('rec','${x.e}','${x.id}')`};};
+    return {t:(x.e==='waste'?'🗑 ':x.e==='purchase'?'📥 ':'⚡ ')+(x.d.title||(x.e==='waste'?'ضایعات/خروج':x.e==='purchase'?'خرید سریع':'فروش سریع')),go:`go('rec','${x.e}','${x.id}')`};};
   const ev=[];
   (f.ledgerIn||[]).forEach(L=>ev.push({d:L.d||'',o:0,inq:L.q,c:L.c,tot:L.q*L.c,doc:L.op?{t:'🏁 موجودی اول دوره (قیمت خرید روی کارت کالا)'}:docOf(L.ref)}));
   (f.sellsOrd||[]).forEach(S=>{const cost=(f.costBySale||{})[S.id]||0;const parts=(f.partsBySale||{})[S.id]||[];
-    ev.push({d:S.d||'',o:1,outq:S.q,c:S.q?cost/S.q:0,tot:cost,rev:S.q*S.price-S.extra,parts,doc:docOf(S.id)});});
+    ev.push({d:S.d||'',o:1,w:S.w,outq:S.q,c:S.q?cost/S.q:0,tot:cost,rev:S.q*S.price-S.extra,parts,doc:docOf(S.id)});});
   if(!ev.length)return '';
   ev.sort((a,b)=>String(a.d).localeCompare(String(b.d))||a.o-b.o);
   let bq=0,bv=0;
@@ -11536,7 +11579,7 @@ function kardexHTML(p){
       <td style="text-align:right">${e.doc.go?`<a style="color:var(--ac);cursor:pointer" onclick="${e.doc.go}">${esc(e.doc.t)}</a>`:esc(e.doc.t)}</td>
       <td style="color:var(--ok)">${e.o?'':F(e.inq)}</td><td style="color:var(--bad)">${e.o?F(e.outq):''}</td>
       <td>${F(e.c)}${pt&&e.parts.length>1?`<div style="font-size:10px;color:var(--tx2)">${pt}</div>`:''}</td><td>${F(e.tot)}</td>
-      <td>${e.o?`<span style="color:${e.rev-e.tot<0?'var(--bad)':'var(--ok)'}">${F(e.rev-e.tot)}</span>`:''}</td>
+      <td>${e.o&&!e.w?`<span style="color:${e.rev-e.tot<0?'var(--bad)':'var(--ok)'}">${F(e.rev-e.tot)}</span>`:''}</td>
       <td style="font-weight:700;${bq<0?'color:var(--bad)':''}">${F(bq)}</td><td>${F(Math.max(0,bv))}</td></tr>`;});
   return `<div class="sec" style="border-inline-start:3px solid var(--ac)"><h3>📒 کاردکس کالا (FIFO)</h3>
     <p style="font-size:11.5px;color:var(--tx2);line-height:2;margin:0 0 6px">هر خرید (رسید انبار/فاکتور خرید) با <b>بهای تمام‌شده</b> (فی + سهم کرایه/هزینه‌ها) وارد انبار می‌شود؛ هر فاکتور فروش، کالا را از <b>قدیمی‌ترین خرید</b> برمی‌دارد و بهای همان خرید از فروشش کم می‌شود. همهٔ گزارش‌ها (سود و زیان، داشبوردها، سند حسابداری) همین اعداد را می‌خوانند.</p>
@@ -11544,6 +11587,36 @@ function kardexHTML(p){
     <div class="tblwrap" style="max-height:420px;overflow:auto"><table style="font-size:12px"><thead><tr><th>تاریخ</th><th style="text-align:right">سند</th><th>ورود</th><th>خروج</th><th>بهای واحد</th><th>بهای کل</th><th>سود فروش</th><th>مانده تعداد</th><th>مانده ارزش</th></tr></thead><tbody>${rows.join('')}</tbody></table></div>
     ${f.wasteQ?`<div style="font-size:11px;color:var(--tx2);margin-top:4px">🗑 ضایعات/خروج بدون فروش: ${F(f.wasteQ)} عدد به بهای ${money(f.wasteCost)} — از لایه‌ها کسر شده.</div>`:''}</div>`;
 }
+/* 🧮 v3.63 — ساختار بهای تمام‌شده روی هر فاکتور خرید / رسید انبار */
+function pinvCostPanel(r){
+  if(!canSeeCost()||r.d.kind==='پیش‌فاکتور خرید')return '';
+  const ls=pinvLinesOf(r.id);if(!ls.length)return '';
+  const F=n=>fmtN(Math.round(n||0));
+  const stt=r.d.status||'';const live=!(stt==='پیش‌نویس'||stt==='باطل');
+  let tG=0,tD=0,tS=0,tO=0,tT=0,tQ=0,tU=0;
+  const rows=ls.map(l=>{const L=pinvLineLanded(r,l);const pid=relIds(l,'product')[0];const p=pid&&recs[pid]&&!recs[pid].del?recs[pid]:null;
+    let used=0;if(p&&live){try{used=(fifoCalc(p).usedByLid||{})[l.id]||0;}catch(e){}}
+    const rcv=(r.d.rcv&&typeof r.d.rcv==='object')?(+r.d.rcv[l.id]||0):L.qty;
+    tG+=L.gross;tD+=L.ldisc+L.hdisc;tS+=L.ship;tO+=L.other;tT+=L.total;tQ+=L.qty;tU+=used;
+    return `<tr><td style="text-align:right">${p?`<a style="color:var(--ac);cursor:pointer" onclick="go('rec','product','${p.id}')">${esc(p.d.title||'—')}</a>`:esc(l.d.title||'—')+' <span class="tag r" style="font-size:10px">بدون کالا</span>'}${!(L.fee>0)?' <span class="tag r" style="font-size:10px">فی صفر</span>':''}</td>
+      <td>${F(L.qty)}</td><td>${F(L.fee)}</td><td>${F(L.gross)}</td><td>${L.ldisc+L.hdisc?F(L.ldisc+L.hdisc):'—'}</td><td>${L.ship?F(L.ship):'—'}</td><td>${L.other?F(L.other):'—'}</td>
+      <td style="font-weight:700">${F(L.total)}</td><td style="font-weight:700;color:var(--ac)">${F(L.unit)}</td>
+      <td>${live?F(used):'—'}</td><td>${live?F(Math.max(0,rcv-used)):'—'}</td></tr>`;}).join('');
+  let cap=0,all=0;try{cap=pcostCapSum(r);all=pcostSum(r);}catch(e){}
+  const nocap=Math.max(0,all-cap);
+  return `<div class="sec" style="border-inline-start:3px solid var(--ac)"><h3>🧮 ساختار بهای تمام‌شدهٔ این سند (ورود به انبار)</h3>
+    <div class="comp" style="margin-bottom:8px">
+      <div class="chip">مبلغ کالا: <b>${money(tG-tD)}</b></div>
+      <div class="chip">🚚 کرایه و هزینه‌های سرشکن‌شده: <b>${money(tS+tO)}</b></div>
+      <div class="chip">📦 بهای تمام‌شدهٔ کل: <b>${money(tT)}</b></div>
+      ${nocap?`<div class="chip" style="color:var(--warn)">هزینهٔ سرشکن‌نشده (در بها نیامده): <b>${money(nocap)}</b></div>`:''}
+      ${live?`<div class="chip">فروش‌رفته از این سند: <b>${F(tU)}</b> از ${F(tQ)}</div>`:`<div class="chip" style="color:var(--bad)">⚠️ وضعیت «${esc(stt)}» — این سند وارد انبار و بها نشده</div>`}</div>
+    <div class="tblwrap"><table style="font-size:12px"><thead><tr><th style="text-align:right">کالا</th><th>تعداد</th><th>فی</th><th>مبلغ</th><th>تخفیف</th><th>کرایه حمل</th><th>سایر هزینه‌ها</th><th>بهای تمام‌شدهٔ کل</th><th>بهای تمام‌شدهٔ واحد</th><th>فروش‌رفته</th><th>مانده از این ردیف</th></tr></thead><tbody>${rows}
+      <tr style="font-weight:800;background:var(--bg3)"><td style="text-align:right">جمع</td><td>${F(tQ)}</td><td></td><td>${F(tG)}</td><td>${tD?F(tD):'—'}</td><td>${tS?F(tS):'—'}</td><td>${tO?F(tO):'—'}</td><td>${F(tT)}</td><td></td><td>${live?F(tU):'—'}</td><td>${live?F(Math.max(0,tQ-tU)):'—'}</td></tr>
+    </tbody></table></div>
+    <p style="font-size:10.5px;color:var(--tx2);margin-top:6px;line-height:2">بهای تمام‌شدهٔ واحد = (تعداد × فی − تخفیف + کرایه حمل + سهم سایر هزینه‌های سرشکن‌شونده) ÷ تعداد. هر ردیف با همین بها یک «لایه» در انبار می‌سازد و فاکتورهای فروش به ترتیب تاریخ از قدیمی‌ترین لایه برمی‌دارند (FIFO). «فروش‌رفته» یعنی چند عدد از همین ردیف تا الان در فاکتورهای فروش مصرف شده. برای دیدن ریز مصرف، روی نام کالا بزن و «📒 کاردکس» را ببین.</p></div>`;
+}
+window.pinvCostPanel=pinvCostPanel;
 function invCostPanel(r){
   if(!canSeeCost()||r.d.kind==='پیش‌فاکتور'||r.d.status==='باطل')return '';
   const c=invCogs(r);if(!c.lines.length)return '';
@@ -11557,7 +11630,7 @@ function invCostPanel(r){
       <div class="chip">٪ حاشیه: <b style="color:${col}">${c.margin.toLocaleString('fa-IR',{maximumFractionDigits:1})}٪</b></div></div>
     <div class="tblwrap"><table style="font-size:12px"><thead><tr><th style="text-align:right">کالا</th><th>تعداد</th><th>فروش ردیف</th><th>بهای واحد</th><th>بهای تمام‌شدهٔ ردیف</th><th>سود ردیف</th></tr></thead><tbody>
     ${c.lines.map(x=>{const pid=relIds(x.l,'product')[0];const q=+x.l.d.qty||0;const g=x.amt-x.cost;
-      return `<tr><td style="text-align:right">${esc((pid&&recs[pid]&&recs[pid].d.title)||x.l.d.title||'—')}${!x.known?' <span class="tag r" style="font-size:10px">بدون بهای خرید</span>':x.short?` <span class="tag y" style="font-size:10px" title="برای این تعداد، خریدِ ثبت‌شدهٔ کافی نبود؛ با آخرین بهای خرید حساب شد">${x.short.toLocaleString('fa-IR')} عدد بیش از خرید</span>`:''}</td>
+      return `<tr><td style="text-align:right">${esc((pid&&recs[pid]&&recs[pid].d.title)||x.l.d.title||'—')}${!x.known?' <span class="tag r" style="font-size:10px">بدون بهای خرید</span>':x.short?` <span class="tag y" style="font-size:10px" title="برای این تعداد، خریدِ ثبت‌شدهٔ کافی نبود؛ با آخرین بهای خرید حساب شد">${x.short.toLocaleString('fa-IR')} عدد بیش از خرید</span>`:''}${x.zero?` <span class="tag r" style="font-size:10px" title="این تعداد از رسیدی برداشته شد که «فی» آن صفر است — رسید را اصلاح کن">${x.zero.toLocaleString('fa-IR')} عدد از رسیدِ فی‌صفر</span>`:''}</td>
         <td>${q.toLocaleString('fa-IR')}</td><td>${F(x.amt)}</td><td>${q?F(x.cost/q):'—'}</td><td>${F(x.cost)}</td>
         <td style="font-weight:700;color:${g<0?'var(--bad)':'var(--ok)'}">${F(g)}</td></tr>`;}).join('')}
     </tbody></table></div>
@@ -16045,9 +16118,9 @@ function whQtyOf(pid){
   const add=(w,q)=>{if(!q)return;m[w||'']=(m[w||'']||0)+q;};
   if(p&&!p.del){
     if(+p.d.stock0)add(whDefault(relIds(p,'biz')[0]||''),+p.d.stock0);  // موجودی اولیه → انبار پیش‌فرض
-    purchasesOf(pid).forEach(x=>{if(x.d._pinv)return;add(whOf(x),+x.d.qty||0);});
-    salesOf(pid).forEach(x=>{if(x.d._inv)return;add(whOf(x),-(+x.d.qty||0));});
-    wasteOf(pid).forEach(x=>add(whOf(x),-(+x.d.qty||0)));
+    (_fifoLines('purchase')[pid]||[]).forEach(x=>{if(x.d._pinv)return;add(whOf(x),+x.d.qty||0);});
+    (_fifoLines('sale')[pid]||[]).forEach(x=>{if(x.d._inv)return;add(whOf(x),-(+x.d.qty||0));});
+    (_fifoLines('waste')[pid]||[]).forEach(x=>{if(wIsOut(x))add(whOf(x),-(+x.d.qty||0));});
   }
   // 🧾 فاکتور خرید (ردیف‌ها) → ورود به انبار (به‌جز پیش‌نویس/باطل)
   (_fifoLines('purchline')[pid]||[]).forEach(l=>{
@@ -19081,6 +19154,7 @@ function recHTML(e,id){
   if(e==='saletarget'){try{h+=tgtAwardHTML(r);}catch(_e){}}
   if(e==='hr'){try{h+=hrIdCardHTML(r);}catch(_e){}try{h+=hrWorkHTML(r);}catch(_e){}}
   if(e==='invoice'){try{h+=invTotalsPanel(r);}catch(_e){}try{h+=invCostPanel(r);}catch(_e){}}
+  if(e==='purchinv'){try{h+=pinvCostPanel(r);}catch(_e){}}
   if(e==='product'){try{h+=kardexHTML(r);}catch(_e){}
     if(canSeeCost())h+=`<div class="sec"><h3>🔗 ادغام این کالا با کالای تکراری</h3>${cpLabelsAll()}
       <div style="font-size:12px;color:var(--tx2);margin-bottom:6px">اگر رسید یا فروشِ همین کالا با نام/کد دیگری ثبت شده، آن کالا را انتخاب کن تا همهٔ اسنادش به همین کالا بیاید.</div>
