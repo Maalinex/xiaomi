@@ -761,11 +761,11 @@ document.addEventListener('DOMContentLoaded',function(){iconizeAll();
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.80</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.81</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.80</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.81</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2517,7 +2517,7 @@ async function bridgeTest(){
 /* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
    ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
    خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
-const APP_VER=380;
+const APP_VER=381;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -10955,9 +10955,10 @@ function pinvTotalsDraft(){
 function _pinvSaveCore(status){
   const valid=pinvDraft.lines.filter(l=>l.product&&(+l.qty||0)>0);
   if(!valid.length){alert('حداقل یک ردیف با کالا و تعداد لازم است');return;}
-  if(!pinvDraft.biz||!recs[pinvDraft.biz]){const _bl=bizAll();
+  if(!bizValid(pinvDraft.biz)){const _bl=bizAll();
+    if(gBiz())pinvDraft.biz=gBiz();else
     if(_bl.length===1)pinvDraft.biz=_bl[0].id;
-    else if(_bl.length>1){alert('کسب‌وکارِ این فاکتور خرید مشخص نیست.\n\nاز باکس «کسب‌وکار فعال» بالای منو، کسب‌وکار را انتخاب کن و دوباره ثبت بزن.');return;}}
+    else if(_bl.length>1){alert('کسب‌وکارِ این فاکتور خرید مشخص نیست — باکس «کسب‌وکار فعال» بالای منو الان روی «همه‌ی کسب‌وکارها» است.\n\nاز همان باکس یک کسب‌وکار را انتخاب کن و دوباره ثبت بزن.');return;}}
   { const _nd=String(dNorm(pinvDraft.vdate)||pinvDraft.vdate||today()).slice(0,10);if(isLocked(_nd)){alert(lockMsg());return;} }
   const pid=uid();
   const num=docNo('purchinv');
@@ -12866,10 +12867,11 @@ function _invSaveCore(status){
   const valid=invDraft.lines.filter(l=>l.product&&(+l.qty||0)>0);
   if(!valid.length){alert('حداقل یک ردیف با کالا و تعداد لازم است');return;}
   // 🧱 v3.66 — دروازهٔ کیفیت داده: فاکتورِ بدون کسب‌وکار در همهٔ کسب‌وکارها دیده می‌شود و گزارش‌ها را قاطی می‌کند
-  if(!invDraft.biz||!recs[invDraft.biz]){
+  if(!bizValid(invDraft.biz)){
     const _bl=bizAll();
+    if(gBiz())invDraft.biz=gBiz();else
     if(_bl.length===1)invDraft.biz=_bl[0].id;
-    else if(_bl.length>1){alert('کسب‌وکارِ این فاکتور مشخص نیست.\n\nاز باکس «کسب‌وکار فعال» بالای منو، کسب‌وکار را انتخاب کن و دوباره ثبت بزن.');return;}
+    else if(_bl.length>1){alert('کسب‌وکارِ این فاکتور مشخص نیست — باکس «کسب‌وکار فعال» بالای منو الان روی «همه‌ی کسب‌وکارها» است.\n\nاز همان باکس یک کسب‌وکار را انتخاب کن و دوباره ثبت بزن.');return;}
   }
   if(!invDraft.customer||!recs[invDraft.customer]){alert('مشتری فاکتور انتخاب نشده است');return;}
   if(invDraft.seller==='__site')invDraft.seller=siteSellerId(true);
@@ -14916,12 +14918,19 @@ function bizAll(){ // 🧢 فهرست کسب‌وکارها برای «انتخ�
   try{return Object.values(recs).filter(r=>r&&r.e==='business'&&!r.del).sort((a,b)=>String(a.d.title||'').localeCompare(String(b.d.title||''),'fa'));}catch(e){return byE('business');}
 }
 window.bizAll=bizAll;
-function gBiz(){try{return localStorage.getItem('xr_bizsel')||'';}catch(e){return '';}}
+/* 🩹 v3.81 — «کسب‌وکار فعال» فقط وقتی معتبر است که رکوردش واقعاً وجود داشته باشد.
+   قبلاً اگر کسب‌وکارِ ذخیره‌شده روی دستگاهِ کاربر حذف/ادغام شده بود (یا مرورگر اجازهٔ ذخیره نمی‌داد)،
+   برنامه مدام «کسب‌وکار را انتخاب کن» می‌گفت و کاربر پشت در می‌ماند. */
+let _gBizMem=null;
+function bizValid(id){const b=id&&recs[id];return !!(b&&!b.del&&b.e==='business');}
+function gBiz(){let v='';try{v=localStorage.getItem('xr_bizsel')||'';}catch(e){}
+  if(_gBizMem!==null)v=_gBizMem; // انتخابِ همین نشست، حتی اگر حافظهٔ مرورگر پر یا بسته باشد
+  return bizValid(v)?v:'';}
 /* 🏗️ پروژه فعال EPCF — مثل کسب‌وکار فعال؛ لیست‌ها، فرم‌ها، ایمپورت و داشبورد EPCF روی آن فیلتر می‌شوند */
 function gPrj(){try{const id=localStorage.getItem('xr_prjsel')||'';return (id&&recs[id]&&!recs[id].del)?id:'';}catch(e){return '';}}
 function setGPrj(id){try{if(id)localStorage.setItem('xr_prjsel',id);else localStorage.removeItem('xr_prjsel');}catch(e){}view.epP=id||'';render();}
 window.setGPrj=setGPrj;
-function setGBiz(id){try{if(id)localStorage.setItem('xr_bizsel',id);else localStorage.removeItem('xr_bizsel');}catch(e){}
+function setGBiz(id){_gBizMem=id||'';try{if(id)localStorage.setItem('xr_bizsel',id);else localStorage.removeItem('xr_bizsel');}catch(e){}
   try{if(id&&recs[id]){const co=relIds(recs[id],'company')[0]||relIds(recs[id],'company')[0];if(co)localStorage.setItem('xr_cosel',co);}}catch(e){}
   render();}
 function gCo(){try{const v=localStorage.getItem('xr_cosel');return v&&recs[v]&&!recs[v].del?v:'';}catch(e){return '';}}
@@ -14939,7 +14948,8 @@ function bizSelectorHTML(){
       <option value="">همه‌ی شرکت‌ها</option>${cl.map(c=>`<option value="${c.id}" ${c.id===gCo()?'selected':''}>${esc(c.d.title)}</option>`).join('')}</select>
     <div style="font-size:10px;color:var(--tx2);margin-bottom:4px">🧢 کسب‌وکار فعال</div>
     <select onchange="setGBiz(this.value)" style="width:100%;font-size:12px;padding:5px 6px;border-radius:8px;background:var(--bg);color:var(--tx);border:1px solid var(--line);font-family:inherit">
-      <option value="">همه‌ی کسب‌وکارها</option>${bl.map(b=>`<option value="${b.id}" ${b.id===gBiz()?'selected':''}>${esc(b.d.title)}</option>`).join('')}</select></div>`;
+      <option value="">همه‌ی کسب‌وکارها</option>${bl.map(b=>`<option value="${b.id}" ${b.id===gBiz()?'selected':''}>${esc(b.d.title)}</option>`).join('')}</select>
+    ${(()=>{let st='';try{st=localStorage.getItem('xr_bizsel')||'';}catch(e){}return (!gBiz()&&st&&_gBizMem===null)?'<div style="font-size:10.5px;color:var(--bad);margin-top:5px;line-height:1.8">کسب‌وکاری که قبلاً انتخاب کرده بودی دیگر وجود ندارد — دوباره انتخاب کن.</div>':'';})()}</div>`;
 }
 window.setGBiz=setGBiz;window.setBizSelPos=setBizSelPos;
 /* 🏢 منوی یکپارچه‌ی «مدیریت کسب و کار» — همه‌ی ابزارهای کسب‌وکار زیر یک منو با زیربخش‌ها */
