@@ -761,11 +761,11 @@ document.addEventListener('DOMContentLoaded',function(){iconizeAll();
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.82</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.84</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.82</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.84</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2517,7 +2517,7 @@ async function bridgeTest(){
 /* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
    ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
    خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
-const APP_VER=382;
+const APP_VER=384;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -5725,7 +5725,7 @@ function ssiOpen(){
     <span style="flex:1"></span><span onclick="impClose()" style="cursor:pointer;color:var(--tx2)">✕</span></div>
   <p style="font-size:12px;color:var(--tx2);line-height:2.1;margin:8px 0">همان خروجی خام سپیدار را <b>بدون تغییر</b> انتخاب کن. مشتری از «کد مشتری»، کالا از «قلم فاکتور کد»، انبار از «کد انبار»، «اضافات» به‌عنوان هزینهٔ ارسال و «تخفیف مشتری» به‌عنوان تخفیف ردیف ثبت می‌شود.<br>
   🔁 هر فاکتور با «شماره + سال» شناخته می‌شود و دوباره ثبت نمی‌شود. 🔗 فاکتوری که از قبل در برنامه هست فقط به شمارهٔ سپیدار وصل می‌شود.</p>
-  <div style="padding:7px 10px;border-radius:8px;background:var(--bg3);font-size:12px;margin-bottom:8px">${gBiz()&&recs[gBiz()]?`🏢 همه در کسب‌وکار فعال ثبت می‌شوند: <b>${esc(recs[gBiz()].d.title)}</b>`:'⚠️ اول از باکس بالای منو «کسب‌وکار فعال» را انتخاب کن — بدون آن ثبت انجام نمی‌شود.'}</div>
+  <div class="bizpick" style="padding:7px 10px;border-radius:8px;background:var(--bg3);font-size:12px;margin-bottom:8px">${bizPickInner()}</div>
   <label class="btn sm" style="cursor:pointer">📂 انتخاب فایل فروش سپیدار<input type="file" accept=".xls,.xlsx,.csv" style="display:none" onchange="ssiFile(this)"></label>
   <div id="ssi_prev" style="margin-top:8px"></div>
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="ssi_go" onclick="ssiCommit()" disabled>ثبت نهایی</button><button class="btn gh" onclick="impClose()">بستن</button></div>`;
@@ -5897,7 +5897,7 @@ function wsiOpen(){
     <span style="flex:1"></span><span onclick="impClose()" style="cursor:pointer;color:var(--tx2)">✕</span></div>
   <p style="font-size:12px;color:var(--tx2);line-height:2.1;margin:8px 0">همان فایل خروجی سفارش‌های سایت را <b>بدون تغییر</b> انتخاب کن. هر سفارشِ «پرداخت شده» یک فاکتور فروش می‌شود؛ مشتری با شمارهٔ موبایل و کالا با نام پیدا می‌شود.<br>
   🔁 هر سفارش با «شماره سفارش» شناخته می‌شود و دوباره ثبت نمی‌شود — می‌توانی هر روز همان خروجی را بدهی.<br>🔗 اگر همان فروش از قبل در برنامه باشد (مثلاً از سپیدار وارد شده)، فاکتور جدید ساخته نمی‌شود و فقط به همان وصل می‌شود.</p>
-  <div style="padding:7px 10px;border-radius:8px;background:var(--bg3);font-size:12px;margin-bottom:8px">${gBiz()&&recs[gBiz()]?`🏢 همه در کسب‌وکار فعال ثبت می‌شوند: <b>${esc(recs[gBiz()].d.title)}</b>`:'⚠️ اول از باکس بالای منو «کسب‌وکار فعال» را انتخاب کن — بدون آن ثبت انجام نمی‌شود.'}</div>
+  <div class="bizpick" style="padding:7px 10px;border-radius:8px;background:var(--bg3);font-size:12px;margin-bottom:8px">${bizPickInner()}</div>
   <label class="btn sm" style="cursor:pointer">📂 انتخاب فایل سفارش‌های سایت<input type="file" accept=".xls,.xlsx,.csv" style="display:none" onchange="wsiFile(this)"></label>
   <div id="wsi_prev" style="margin-top:8px"></div>
   <div style="display:flex;gap:8px;margin-top:12px"><button class="btn" id="wsi_go" onclick="wsiCommit()" disabled>ثبت نهایی</button><button class="btn gh" onclick="impClose()">بستن</button></div>`;
@@ -12875,6 +12875,7 @@ function _invSaveCore(status){
   }
   if(!invDraft.customer||!recs[invDraft.customer]){alert('مشتری فاکتور انتخاب نشده است');return;}
   if(invDraft.seller==='__site')invDraft.seller=siteSellerId(true);
+  if(_wf&&(!invDraft.seller||!recs[invDraft.seller])){try{const _m=_meHr();if(_m&&recs[_m]&&!recs[_m].del)invDraft.seller=_m;}catch(e){}} // 🔁 پیش‌فاکتورِ گردش فروش: فروشنده = خودِ ثبت‌کننده (مثل قبل از اجباری‌شدن فروشنده)
   if(!invDraft.seller||!recs[invDraft.seller]){alert('فروشندهٔ فاکتور انتخاب نشده است.\n\nاگر مشتری مستقیم از سایت خرید کرده، «🌐 سایت (فروش آنلاین)» را انتخاب کن.');return;}
   { // 🧪 کنترل ورود اشتباه: قیمت صفر، تعداد خیلی بزرگ، تاریخِ دور
     const _z=valid.filter(l=>!((+l.price||0)>0)).length;
@@ -14939,6 +14940,16 @@ function gBiz(){let v='';try{v=localStorage.getItem('xr_bizsel')||'';}catch(e){}
 function defBizSet(){if(!isAdmin())return;const b=gBiz();if(!b)return;if(!confirm('«'+(recs[b].d.title||'')+'» کسب‌وکارِ پیش‌فرضِ همهٔ کاربران شود؟\n\nهر کاربر تا وقتی خودش چیز دیگری انتخاب نکند روی همین کسب‌وکار کار می‌کند.'))return;
   const m=recs[MO]||{id:MO,e:'_opts',d:{}};m.d={...m.d,_defBiz:b};m.u=Date.now();put(m);_defBizC={t:0,id:''};render();}
 window.defBizSet=defBizSet;
+/* 🩹 v3.83 — انتخاب کسب‌وکار همان‌جا داخل پنجرهٔ ورود؛ دیگر کسی به «برو از بالای منو انتخاب کن» گیر نمی‌کند */
+function bizPickInner(){const b=gBiz(),bl=bizAll();
+  if(!bl.length)return '⚠️ هیچ کسب‌وکاری روی این دستگاه بارگذاری نشده است — برنامه را یک‌بار ببند و باز کن تا همگام‌سازی کامل شود. <span style="color:var(--tx2)">(نسخه '+verFa(APP_VER)+')</span>';
+  const sel='<select onchange="bizPickSet(this)" style="font-size:12.5px;max-width:240px;font-weight:700">'+(b?'':'<option value="">— انتخاب کن —</option>')+bl.map(x=>'<option value="'+x.id+'" '+(x.id===b?'selected':'')+'>'+esc(x.d.title)+'</option>').join('')+'</select>';
+  return b?'🏢 همه در این کسب‌وکار ثبت می‌شوند: '+sel:'⚠️ <b style="color:var(--bad)">کسب‌وکار را همین‌جا انتخاب کن:</b> '+sel+' <span style="color:var(--tx2)">(نسخه '+verFa(APP_VER)+')</span>';}
+window.bizPickSet=function(el){const v=el.value;if(!v)return;const box=el.closest('.bizpick');setGBiz(v);
+  try{if(box&&box.isConnected)box.innerHTML=bizPickInner();}catch(e){}
+  try{if(typeof wsiState!=='undefined'&&wsiState&&document.getElementById('wsi_prev')){wsiState.X=null;wsiRender();}}catch(e){}
+  try{if(typeof ssiState!=='undefined'&&ssiState&&document.getElementById('ssi_prev')){ssiState=null;document.getElementById('ssi_prev').innerHTML='<div class="empty">کسب‌وکار عوض شد — فایل را دوباره انتخاب کن.</div>';document.getElementById('ssi_go').disabled=true;}}catch(e){}
+};
 /* 🏗️ پروژه فعال EPCF — مثل کسب‌وکار فعال؛ لیست‌ها، فرم‌ها، ایمپورت و داشبورد EPCF روی آن فیلتر می‌شوند */
 function gPrj(){try{const id=localStorage.getItem('xr_prjsel')||'';return (id&&recs[id]&&!recs[id].del)?id:'';}catch(e){return '';}}
 function setGPrj(id){try{if(id)localStorage.setItem('xr_prjsel',id);else localStorage.removeItem('xr_prjsel');}catch(e){}view.epP=id||'';render();}
