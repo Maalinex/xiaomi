@@ -966,3 +966,22 @@ create policy rec_insert on public.records for insert to authenticated with chec
 );
 
 select '⚡ v3.85 — سرعت خواندن و ویرایش سند دیگران اعمال شد ✅' as status;
+
+-- ═══════════ 🏢 v3.88 — شرکت/کسب‌وکار/واحد برای همهٔ کاربرانِ تأییدشده «خواندنی» باشد ═══════════
+-- (این بخش را یک‌بار در SQL Editor اجرا کنید)
+-- مشکل: اگر در «سطوح دسترسی» بخش «کسب‌وکارها» برای کسی «مخفی» بود، سرور رکوردِ کسب‌وکار را اصلاً به دستگاهِ او نمی‌داد؛
+--        پس باکسِ «کسب‌وکار فعال» نداشت و موقع ثبت فاکتور/ورود اطلاعات پیام «کسب‌وکار را انتخاب کن» می‌گرفت.
+-- حالا «مخفی» فقط صفحهٔ آن بخش را در برنامه پنهان می‌کند؛ خودِ این سه برچسبِ ساختاری خوانده می‌شوند.
+-- نوشتن/ویرایش/حذف آن‌ها مثل قبل محدود است (سیاست‌های insert/update/delete دست نخورده‌اند).
+drop policy if exists rec_select on public.records;
+create policy rec_select on public.records for select to authenticated using (
+  (select app_is_admin())
+  or id='00000000-0000-4000-8000-00000000aaaa'
+  or (
+    (select app_approved())
+    and (app_is_meta(id) or entity in ('company','business','orgunit') or app_ent_level(entity)<>'hide')
+    and app_priv_ok(entity,data)
+    and app_in_scope(id,entity,data)
+  )
+);
+select '🏢 v3.88 — برچسب‌های ساختاری برای همه خواندنی شد ✅' as status;
