@@ -761,11 +761,11 @@ document.addEventListener('DOMContentLoaded',function(){iconizeAll();
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.85</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.86</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.85</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.86</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2517,7 +2517,7 @@ async function bridgeTest(){
 /* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
    ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
    خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
-const APP_VER=385;
+const APP_VER=386;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -4085,7 +4085,7 @@ function sepFiles(inp){
 function sepCommit(){
   const plan=_sepPlan;if(!plan)return;
   const now=Date.now();
-  const _autoBizFor=e=>{const f=(E[e].f||[]).find(x=>x.t===REL&&x.r==='business');return f&&gBiz()&&recs[gBiz()]?f.k:null;};
+  const _autoBizFor=e=>{const f=(E[e].f||[]).find(x=>x.t===REL&&x.r==='business');return f&&wBiz()&&recs[wBiz()]?f.k:null;};
   plan.adds.forEach(a=>{
     const id=a._tmp||uid();
     const d={...a.d,_by:myEmail()};
@@ -5683,7 +5683,7 @@ function ssiBuild(arr){
   }
   const groups=order.map(k=>G[k]);groups.forEach(g=>{g.total=Math.max(0,g.goods-g.disc)+g.tax+g.ship;});
   // ── نمایه‌ها
-  const bz=gBiz();
+  const bz=wBiz();
   const custByCode={},custByName={};
   for(const id in recs){const c=recs[id];if(!c||c.del||c.e!=='customer'||!c.d)continue;
     if(bz&&Array.isArray(c.d.biz)&&c.d.biz.length&&!c.d.biz.includes(bz))continue;
@@ -5785,7 +5785,7 @@ function ssiRender(){
 }
 function ssiCommit(){
   const S=ssiState;if(!S)return;
-  const bz=gBiz()&&recs[gBiz()]?gBiz():'';
+  const bz=wBiz()&&recs[wBiz()]?wBiz():'';
   if(!bz){alert('اول از باکس بالای منو «کسب‌وکار فعال» را انتخاب کن');return;}
   const todo=S.groups.filter(g=>g.state==='new'),links=S.groups.filter(g=>g.state==='link');
   if(!todo.length&&!links.length)return;
@@ -5967,7 +5967,7 @@ function wsiRender(){
 }
 function wsiCommit(){
   const S=wsiState;if(!S)return;wsiEval();const O=S.opt;
-  const bz=gBiz()&&recs[gBiz()]?gBiz():'';
+  const bz=wBiz()&&recs[wBiz()]?wBiz():'';
   if(!bz){alert('اول از باکس بالای منو «کسب‌وکار فعال» را انتخاب کن');return;}
   const todo=S.orders.filter(o=>o.state==='new'),links=S.orders.filter(o=>o.state==='link');if(!todo.length&&!links.length)return;
   const rest=S.orders.filter(o=>['need','bad','nodate','lock'].includes(o.state)).length;
@@ -6502,7 +6502,7 @@ function spiOpen(){
   <p style="font-size:12px;color:var(--tx2);line-height:2.1;margin:8px 0">همان فایل اکسلی که از سپیدار خروجی می‌گیری را <b>بدون هیچ تغییری</b> انتخاب کن (xls / xlsx / csv). ستون‌ها از روی عنوانشان شناخته می‌شوند.<br>
   🧾 رسیدِ نوع «خرید» ← فاکتور خرید: تامین‌کننده از «کد تحویل‌دهنده»، انبار از «کد انبار»، کالا از «کد کالا»، قیمت از «فی». │ 🚚 «کرایه حمل» جدا از قیمت کالا و به‌نام <b>حمل‌کننده</b> ثبت می‌شود و در بهای تمام‌شده سرشکن می‌گردد. │ 🏁 «موجودی اول دوره» ← سند موجودی اول دوره │ ↔️ «انتقال» ← انتقال بدون مبدأ.<br>
   🔁 هر رسید با «نوع + شماره + سال» شناخته می‌شود؛ <b>فایل را هر چند بار بارگذاری کنی، رسیدِ قبلاً واردشده دوباره ثبت نمی‌شود.</b></p>
-  <div style="padding:7px 10px;border-radius:8px;background:var(--bg3);font-size:12px;margin-bottom:8px">${gBiz()&&recs[gBiz()]?`🏢 همه به کسب‌وکار فعال وصل می‌شوند: <b>${esc(recs[gBiz()].d.title)}</b>`:'⚠️ کسب‌وکار فعالی انتخاب نشده — فاکتورها بدون کسب‌وکار ثبت می‌شوند. بهتر است اول از بالای منو کسب‌وکار را انتخاب کنی.'}</div>
+  <div style="padding:7px 10px;border-radius:8px;background:var(--bg3);font-size:12px;margin-bottom:8px">${wBiz()&&recs[wBiz()]?`🏢 همه به کسب‌وکار فعال وصل می‌شوند: <b>${esc(recs[wBiz()].d.title)}</b>`:'⚠️ کسب‌وکار فعالی انتخاب نشده — فاکتورها بدون کسب‌وکار ثبت می‌شوند. بهتر است اول از بالای منو کسب‌وکار را انتخاب کنی.'}</div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:8px">
     <label class="btn sm" style="cursor:pointer">📂 انتخاب فایل سپیدار<input type="file" accept=".xls,.xlsx,.csv" style="display:none" onchange="spiFile(this)"></label>
     <label style="display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--tx2);margin:0"><input type="checkbox" id="spi_upd" style="width:auto" onchange="spiRender()"> رسیدهایی که در سپیدار <b>تغییر کرده‌اند</b> به‌روزرسانی شوند (ردیف‌ها و کرایه جایگزین می‌شود؛ پرداخت‌های ثبت‌شده می‌ماند)</label>
@@ -6575,7 +6575,7 @@ function spiCommit(){
   const _lk=todo.filter(g=>isLocked(g.iso)).length;
   if(_lk){todo=todo.filter(g=>!isLocked(g.iso));alert('🔒 '+_lk.toLocaleString('fa-IR')+' رسید تاریخشان در دورهٔ بسته است و وارد نمی‌شوند.');}
   if(!todo.length)return;
-  const NOW=Date.now(), me=myEmail(), bz=gBiz()&&recs[gBiz()]?[gBiz()]:[];
+  const NOW=Date.now(), me=myEmail(), bz=wBiz()&&recs[wBiz()]?[wBiz()]:[];
   if(!bz.length&&bizAll().length>1){alert('کسب‌وکار فعالی انتخاب نشده است.\n\nاز باکس «کسب‌وکار فعال» بالای منو، کسب‌وکارِ این رسیدها را انتخاب کن و دوباره «ثبت» بزن.');return;}
   const X=spiIdx(); // تازه — شاید از زمان پیش‌نمایش چیزی عوض شده
   const add=rec=>{rec.d._by=rec.d._by||me;recs[rec.id]=rec;queue.push(rec.id);return rec.id;};
@@ -6702,7 +6702,7 @@ async function whImpFile(inp){
 window.whImpFile=whImpFile;
 function whImpCommit(){
   const S=whImpState;if(!S||!S.body||!S.body.length)return;
-  const NOW=Date.now();const bz=gBiz()?[gBiz()]:[];
+  const NOW=Date.now();const bz=wBiz()?[wBiz()]:[];
   const zero=!!(document.getElementById('whimp_zero')||{}).checked;
   // انبارها: بر اساس کد
   const whIdx={};byE('whouse').forEach(w=>{const k=String(w.d.code||'').trim();if(k)whIdx[k]=whIdx[k]||w.id;});
@@ -7074,7 +7074,7 @@ function invImpCfgNote(){
 /* 🪟 پنجره */
 window.invImpOpen=function(){
   if(!can('c','invoice')){alert('اجازهٔ ثبت فاکتور را ندارید');return;}
-  invImpState=null;invImpBiz=gBiz()||'';
+  invImpState=null;invImpBiz=wBiz()||'';
   const bz=bizAll();
   const el=document.getElementById('imp');
   el.innerHTML=`
@@ -7407,7 +7407,7 @@ function impCommit(){
   let created=0,updated=0;
   // 🏢 وصل خودکار رکوردهای واردشده به کسب‌وکار فعال (اگر فیلد کسب‌وکار دارند و در فایل پر نشده)
   const _bf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='business');
-  const _autoBiz=(_bf&&gBiz()&&recs[gBiz()])?_bf.k:null;
+  const _autoBiz=(_bf&&wBiz()&&recs[wBiz()])?_bf.k:null;
   const _pf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='eproject');
   const _autoPrj=(_pf&&gPrj())?_pf.k:null;
   const _cf2=(E[e].f||[]).find(f=>f.t===REL&&f.r==='company');
@@ -7805,7 +7805,7 @@ function aiReadFile(file){
 }
 function aiCommit(e,okRows,strat){
   const _bf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='business');
-  const _autoBiz=(_bf&&gBiz()&&recs[gBiz()])?_bf.k:null;
+  const _autoBiz=(_bf&&wBiz()&&recs[wBiz()])?_bf.k:null;
   const _pf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='eproject');
   const _autoPrj=(_pf&&gPrj())?_pf.k:null;
   const _cf2=(E[e].f||[]).find(f=>f.t===REL&&f.r==='company');
@@ -10963,7 +10963,7 @@ function _pinvSaveCore(status){
   const valid=pinvDraft.lines.filter(l=>l.product&&(+l.qty||0)>0);
   if(!valid.length){alert('حداقل یک ردیف با کالا و تعداد لازم است');return;}
   if(!bizValid(pinvDraft.biz)){const _bl=bizAll();
-    if(gBiz())pinvDraft.biz=gBiz();else
+    if(wBiz())pinvDraft.biz=wBiz();else
     if(_bl.length===1)pinvDraft.biz=_bl[0].id;
     else if(_bl.length>1){alert('کسب‌وکارِ این فاکتور خرید مشخص نیست — باکس «کسب‌وکار فعال» بالای منو الان روی «همه‌ی کسب‌وکارها» است.\n\nاز همان باکس یک کسب‌وکار را انتخاب کن و دوباره ثبت بزن.');return;}}
   { const _nd=String(dNorm(pinvDraft.vdate)||pinvDraft.vdate||today()).slice(0,10);if(isLocked(_nd)){alert(lockMsg());return;} }
@@ -12106,7 +12106,7 @@ function pinvPickProd(i,name){
 window.pinvPickProd=pinvPickProd;
 function pinvnewHTML(){
   if(!pinvDraft)pinvNewDraft();
-  if(pinvDraft.biz!==(gBiz()||''))pinvDraft.biz=gBiz()||''; // 🧢 تک‌منبع: باکس بالای منو
+  if(pinvDraft.biz!==(wBiz()||''))pinvDraft.biz=wBiz()||''; // 🧢 تک‌منبع: باکس بالای منو
   const prods=byE('product').filter(p=>{const b=relIds(p,'biz');return !pinvDraft.biz||!b.length||b.includes(pinvDraft.biz);});
   const t=pinvTotalsDraft();
   const _pmetric=bizInvCfg(pinvDraft.biz).metric;
@@ -12117,7 +12117,7 @@ function pinvnewHTML(){
   let h=`<div class="sec"><h3>🧾 ثبت فاکتور خرید</h3>
   <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:8px">
     <div><label ${lbl}>کسب‌وکار <span style="opacity:.7">(از باکس بالای منو)</span></label>
-      ${gBiz()&&recs[gBiz()]?`<div style="padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg3,rgba(0,0,0,.04));font-weight:700;font-size:13px">🧢 ${esc(recs[gBiz()].d.title)}</div>`
+      ${wBiz()&&recs[wBiz()]?`<div style="padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg3,rgba(0,0,0,.04));font-weight:700;font-size:13px">🧢 ${esc(recs[wBiz()].d.title)}</div>`
         :`<select onchange="setGBiz(this.value)"><option value="">— اول کسب‌وکار فعال را انتخاب کنید —</option>${bizAll().map(x=>`<option value="${x.id}">${esc(x.d.title)}</option>`).join('')}</select>`}</div>
     <div><label ${lbl}>نوع سند</label><select onchange="pinvDraft.kind=this.value;render()"><option ${(pinvDraft.kind||'فاکتور خرید')==='فاکتور خرید'?'selected':''}>فاکتور خرید</option><option ${pinvDraft.kind==='پیش‌فاکتور خرید'?'selected':''}>پیش‌فاکتور خرید</option></select>
       ${pinvDraft.kind==='پیش‌فاکتور خرید'?`<div style="font-size:10px;color:var(--warn);margin-top:2px">تا «نهایی» نشود، نه بدهی می‌سازد نه موجودی</div>`:''}</div>
@@ -12671,7 +12671,7 @@ function bizInvCfg(bid){
   const d=(b&&b.d)||{};
   return {metric:!!d.invmetric,disc:d.invdisc||'مبلغی (ریال)',official:!!d.invofficial,novat:!!d.invnovat||/شیائومی|xiaomi/i.test(String(d.title||''))};
 }
-function invNewDraft(){invDraft={desc:'',biz:gBiz()||'',customer:'',referrer:'',warranty:'',seller:'',orgu:'',kind:'فاکتور فروش',official:'غیررسمی',chan:'آفلاین',ctype:'عادی',paymode:'نقدی',paidAmt:'',vdate:today(),due:'',disc:'',discpct:'',taxpct:'',ship:'',note:'',payterm:'نقد',payterms:'',delivterms:'',validto:'',lines:[{product:'',qty:'1',price:'',ldisc:'',mlen:'',warranty:''}]};}
+function invNewDraft(){invDraft={desc:'',biz:wBiz()||'',customer:'',referrer:'',warranty:'',seller:'',orgu:'',kind:'فاکتور فروش',official:'غیررسمی',chan:'آفلاین',ctype:'عادی',paymode:'نقدی',paidAmt:'',vdate:today(),due:'',disc:'',discpct:'',taxpct:'',ship:'',note:'',payterm:'نقد',payterms:'',delivterms:'',validto:'',lines:[{product:'',qty:'1',price:'',ldisc:'',mlen:'',warranty:''}]};}
 window.invSetOfficial=function(v){invDraft.official=v;
   const _nv=bizInvCfg(invDraft.biz).novat;
   if(v==='رسمی'&&!_nv)invDraft.taxpct=String(vatPct(invDraft.vdate));
@@ -12876,7 +12876,7 @@ function _invSaveCore(status){
   // 🧱 v3.66 — دروازهٔ کیفیت داده: فاکتورِ بدون کسب‌وکار در همهٔ کسب‌وکارها دیده می‌شود و گزارش‌ها را قاطی می‌کند
   if(!bizValid(invDraft.biz)){
     const _bl=bizAll();
-    if(gBiz())invDraft.biz=gBiz();else
+    if(wBiz())invDraft.biz=wBiz();else
     if(_bl.length===1)invDraft.biz=_bl[0].id;
     else if(_bl.length>1){alert('کسب‌وکارِ این فاکتور مشخص نیست — باکس «کسب‌وکار فعال» بالای منو الان روی «همه‌ی کسب‌وکارها» است.\n\nاز همان باکس یک کسب‌وکار را انتخاب کن و دوباره ثبت بزن.');return;}
   }
@@ -13175,7 +13175,7 @@ function invPickProd(i,name){
 window.invPickProd=invPickProd;
 function invnewHTML(){
   if(!invDraft){invNewDraft();if(window._invPf)invDraft.kind='پیش‌فاکتور';window._invPf=0;}
-  if(!invDraft._editId&&invDraft.biz!==(gBiz()||''))invDraft.biz=gBiz()||''; // 🧢 تک‌منبع: باکس بالای منو
+  if(!invDraft._editId&&invDraft.biz!==(wBiz()||''))invDraft.biz=wBiz()||''; // 🧢 تک‌منبع: باکس بالای منو
   const prods=byE('product').filter(p=>{const b=relIds(p,'biz');return !invDraft.biz||!b.length||b.includes(invDraft.biz);});
   const custs=byE('customer').filter(c=>{const b=relIds(c,'biz');return !invDraft.biz||!b.length||b.includes(invDraft.biz);});
   let sellers=byE('hr').filter(hh=>{const b=relIds(hh,'biz');return !invDraft.biz||!b.length||b.includes(invDraft.biz);});
@@ -13203,7 +13203,7 @@ function invnewHTML(){
     <div><label ${lbl}>👥 نوع فروش</label><select onchange="invSetHead('ctype',this.value)">
       ${INV_TYPES.map(o2=>`<option ${(invDraft.ctype||'عادی')===o2?'selected':''}>${o2}</option>`).join('')}</select></div>
     <div><label ${lbl}>کسب‌وکار <span style="opacity:.7">(از باکس بالای منو)</span></label>
-      ${gBiz()&&recs[gBiz()]?`<div style="padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg3,rgba(0,0,0,.04));font-weight:700;font-size:13px">🧢 ${esc(recs[gBiz()].d.title)}</div>`
+      ${wBiz()&&recs[wBiz()]?`<div style="padding:9px 12px;border:1px solid var(--line);border-radius:9px;background:var(--bg3,rgba(0,0,0,.04));font-weight:700;font-size:13px">🧢 ${esc(recs[wBiz()].d.title)}</div>`
         :`<select onchange="setGBiz(this.value)"><option value="">— اول کسب‌وکار فعال را انتخاب کنید —</option>${bizAll().map(x=>`<option value="${x.id}">${esc(x.d.title)}</option>`).join('')}</select>`}</div>
     <div><label ${lbl}>مشتری 🔍 <a href="#" style="font-size:10.5px;color:var(--ac);text-decoration:none" onclick="view.qc=!view.qc;render();return false">＋ مشتری جدید</a></label><input list="dl_invcust" value="${esc(custName)}" placeholder="بنویس تا جستجو شود…" onchange="invPickCust(this.value)">
       <datalist id="dl_invcust">${custs.map(x=>`<option value="${esc(x.d.title||'')}">`).join('')}${(()=>{try{const cn=new Set(custs.map(x=>String(x.d.title||'').trim()));return byE('lead').filter(l=>!leadIsConv(l)&&l.d.title&&!cn.has(String(l.d.title).trim())).map(l=>`<option value="${esc(l.d.title)}" label="🎯 لید${l.d.phone?' — '+esc(faNumStr(l.d.phone)):''}">`).join('');}catch(e){return '';}})()}</datalist>
@@ -14944,11 +14944,16 @@ function gBiz(){let v='';try{v=localStorage.getItem('xr_bizsel')||'';}catch(e){}
   if(_gBizMem!==null)v=_gBizMem; // انتخابِ همین نشست، حتی اگر حافظهٔ مرورگر پر یا بسته باشد
   if(v==='__all')return '';
   return bizValid(v)?v:defBizId();}
+/* ✍️ v3.86 — کسب‌وکارِ «ثبت»: فیلترِ بالای منو فقط برای «دیدن» است. اگر کاربر آن را روی «همه‌ی کسب‌وکارها» گذاشته باشد
+   (مثلاً برای گزارش)، ثبتِ فاکتور/ورود اطلاعات دیگر متوقف نمی‌شود و روی کسب‌وکارِ پیش‌فرض انجام می‌شود. */
+function wBiz(){const g=gBiz();if(g)return g;const d=defBizId();if(d)return d;
+  try{let one='',n=0;for(const k in recs){const b=recs[k];if(b&&!b.del&&b.e==='business'){one=k;if(++n>1)return '';}}return n===1?one:'';}catch(e){return '';}}
+window.wBiz=wBiz;
 function defBizSet(){if(!isAdmin())return;const b=gBiz();if(!b)return;if(!confirm('«'+(recs[b].d.title||'')+'» کسب‌وکارِ پیش‌فرضِ همهٔ کاربران شود؟\n\nهر کاربر تا وقتی خودش چیز دیگری انتخاب نکند روی همین کسب‌وکار کار می‌کند.'))return;
   const m=recs[MO]||{id:MO,e:'_opts',d:{}};m.d={...m.d,_defBiz:b};m.u=Date.now();put(m);_defBizC={t:0,id:''};render();}
 window.defBizSet=defBizSet;
 /* 🩹 v3.83 — انتخاب کسب‌وکار همان‌جا داخل پنجرهٔ ورود؛ دیگر کسی به «برو از بالای منو انتخاب کن» گیر نمی‌کند */
-function bizPickInner(){const b=gBiz(),bl=bizAll();
+function bizPickInner(){const b=wBiz(),bl=bizAll();
   if(!bl.length)return '⚠️ هیچ کسب‌وکاری روی این دستگاه بارگذاری نشده است — برنامه را یک‌بار ببند و باز کن تا همگام‌سازی کامل شود. <span style="color:var(--tx2)">(نسخه '+verFa(APP_VER)+')</span>';
   const sel='<select onchange="bizPickSet(this)" style="font-size:12.5px;max-width:240px;font-weight:700">'+(b?'':'<option value="">— انتخاب کن —</option>')+bl.map(x=>'<option value="'+x.id+'" '+(x.id===b?'selected':'')+'>'+esc(x.d.title)+'</option>').join('')+'</select>';
   return b?'🏢 همه در این کسب‌وکار ثبت می‌شوند: '+sel:'⚠️ <b style="color:var(--bad)">کسب‌وکار را همین‌جا انتخاب کن:</b> '+sel+' <span style="color:var(--tx2)">(نسخه '+verFa(APP_VER)+')</span>';}
@@ -15009,7 +15014,7 @@ function qkAcctSelect(){
 }
 window.qkPickAcct=qkPickAcct;
 function qkAttachDomain(d,e){
-  if(gBiz()&&recs[gBiz()]){const bf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='business');if(bf&&!(d[bf.k]&&d[bf.k].length))d[bf.k]=[gBiz()];}
+  if(wBiz()&&recs[wBiz()]){const bf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='business');if(bf&&!(d[bf.k]&&d[bf.k].length))d[bf.k]=[wBiz()];}
   if(gCo()&&recs[gCo()]){const cf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='company');if(cf&&!(d[cf.k]&&cf.k&&!(d[cf.k]&&d[cf.k].length)))d[cf.k]=[gCo()];}
 }
 function qkCommit(d,e){
@@ -22957,7 +22962,7 @@ function plMultiLine(series,labels){ // series=[{name,color,pts:[..]}]
 let finDraft=null;
 function finNew(id){
   if(id&&recs[id]){const r=recs[id];finDraft={id:r.id,biz:relIds(r,'biz')[0]||gBiz()||'',jy:+r.d.jy||'',jm:r.d.jm||'فروردین',unit:r.d.unit||'ریال',v:{...(r.d.v||{})},note:r.d.note||''};}
-  else finDraft={id:null,biz:gBiz()||'',jy:'',jm:'فروردین',unit:'ریال',v:{},note:''};
+  else finDraft={id:null,biz:wBiz()||'',jy:'',jm:'فروردین',unit:'ریال',v:{},note:''};
   go('finform');
 }
 window.finNew=finNew;
@@ -24487,7 +24492,7 @@ function openRec(e,id,preset){
   if(preset&&preset.dk&&!id)cur.d[preset.dk]={s:preset.diso+'T'+(preset.dtime||'09:00')};
   if(preset&&preset.title&&!id&&!cur.d.title)cur.d.title=preset.title;
   // 🏢 پرکردن خودکار «کسب‌وکار» از کسب‌وکار فعالِ سراسری (برای رکورد جدید)
-  if(!id&&gBiz()&&recs[gBiz()]){const bf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='business');if(bf&&!(cur.d[bf.k]&&cur.d[bf.k].length))cur.d[bf.k]=[gBiz()];}
+  if(!id&&wBiz()&&recs[wBiz()]){const bf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='business');if(bf&&!(cur.d[bf.k]&&cur.d[bf.k].length))cur.d[bf.k]=[wBiz()];}
   if(!id&&gCo()&&recs[gCo()]){const cf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='company');if(cf&&!(cur.d[cf.k]&&cur.d[cf.k].length))cur.d[cf.k]=[gCo()];}
   if(!id&&gPrj()){const pf=(E[e].f||[]).find(f=>f.t===REL&&f.r==='eproject');if(pf&&!(cur.d[pf.k]&&cur.d[pf.k].length))cur.d[pf.k]=[gPrj()];}
   if(e==='swot'&&!id&&!cur.d.scope){ // 🧭 سطح تحلیل از زمینهٔ فعال
