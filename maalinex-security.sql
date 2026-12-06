@@ -788,3 +788,181 @@ $$ select app_min_ver()::text||'|'||coalesce(app_client_ver()::text,'') $$;
 grant execute on function public.app_guard_info() to authenticated;
 
 select '🔐 گارد حداقل نسخه v3.74 اعمال شد ✅' as status;
+
+-- ═══════════ ⚡ v3.85 — سرعتِ خواندن برای کاربران غیرادمین + ویرایشِ سندِ دیگران ═══════════
+-- (این بخش را حتماً یک‌بار در SQL Editor اجرا کنید)
+-- مشکل ۱: برای کاربر غیرادمین، بررسی دسترسیِ هر ردیف چند بار جدول را می‌گشت و کل «سطوح دسترسی» را
+--          دوباره می‌خواند؛ با بزرگ‌شدن داده، خواندن از حد زمانیِ سرور (statement timeout) می‌گذشت و
+--          دستگاهِ آن کاربر دیگر سینک نمی‌شد. حالا همهٔ مقدارهای ثابتِ هر درخواست فقط یک‌بار حساب می‌شوند.
+-- مشکل ۲: برنامه با upsert می‌نویسد و سرور شرطِ «سازندهٔ رکورد خودِ کاربر باشد» را روی هر upsert
+--          اعمال می‌کرد؛ پس تأییدِ مدیر فروش/مالی روی پیش‌فاکتورِ فروشنده رد می‌شد. حالا اگر رکورد از قبل
+--          وجود داشته باشد، مسیرِ «ویرایش» حساب می‌شود (سیاستِ update و تریگرِ ضدتحریف همچنان نگهبان‌اند).
+-- هیچ قاعدهٔ دسترسی عوض نشده است؛ فقط همان قواعد سریع‌تر حساب می‌شوند.
+
+create or replace function public.app_email() returns text
+language plpgsql stable security definer set search_path=public as $$
+declare c text;
+begin
+  c:=current_setting('app.c_email', true);
+  if c is not null and c<>'' then return case when c='-' then '' else c end; end if;
+  c:=lower(coalesce(auth.jwt()->>'email',''));
+  perform set_config('app.c_email', case when c='' then '-' else c end, true);
+  return c;
+end $$;
+
+create or replace function public.app_scope() returns jsonb
+language plpgsql stable security definer set search_path=public as $$
+declare c text; j jsonb;
+begin
+  c:=current_setting('app.c_scope', true);
+  if c is not null and c<>'' then return case when c='-' then null else c::jsonb end; end if;
+  j:=coalesce(app_acl()->'users'->app_email()->'scope', app_acl()->'roles'->app_role()->'scope');
+  perform set_config('app.c_scope', coalesce(j::text,'-'), true);
+  return j;
+end $$;
+
+-- نقشهٔ کوچکِ «سطح دسترسی هر بخش» برای همین کاربر (کاربر بر نقش اولویت دارد)
+create or replace function public.app_ent_map() returns jsonb
+language plpgsql stable security definer set search_path=public as $$
+declare c text; j jsonb; a jsonb;
+begin
+  c:=current_setting('app.c_ent', true);
+  if c is not null and c<>'' then return c::jsonb; end if;
+  a:=app_acl();
+  j:=coalesce(case when jsonb_typeof(a->'roles'->app_role()->'ent')='object' then a->'roles'->app_role()->'ent' end,'{}'::jsonb)
+     || coalesce(case when jsonb_typeof(a->'users'->app_email()->'ent')='object' then jsonb_strip_nulls(a->'users'->app_email()->'ent') end,'{}'::jsonb);
+  perform set_config('app.c_ent', j::text, true);
+  return j;
+end $$;
+
+create or replace function public.app_ent_level(ent text) returns text
+language sql stable security definer set search_path=public as
+$$ select coalesce(app_ent_map()->>ent,'') $$;
+
+-- الگوهای LIKE آماده (یک‌بار در هر درخواست): پرونده‌های HR خودِ کاربر
+create or replace function public.app_myhr_pat() returns text[]
+language plpgsql stable security definer set search_path=public as $$
+declare c text; a text[];
+begin
+  c:=current_setting('app.c_myhr', true);
+  if c is not null and c<>'' then return c::text[]; end if;
+  select coalesce(array_agg('%'||id::text||'%'),'{}') into a from records
+   where entity='hr' and not deleted and lower(coalesce(data->>'email',''))=app_email();
+  perform set_config('app.c_myhr', a::text, true);
+  return a;
+end $$;
+
+create or replace function public.app_my_hr() returns setof uuid
+language sql stable security definer set search_path=public as
+$$ select trim(both '%' from x)::uuid from unnest(app_myhr_pat()) x $$;
+
+create or replace function public.app_row_mine(d jsonb) returns boolean
+language sql stable security definer set search_path=public as
+$$ select d::text like any(app_myhr_pat()) $$;
+
+-- شناسه‌های سازمانیِ مجازِ کاربر (شرکت/کسب‌وکار/واحد + واحدهای شرکت‌های مجاز)
+create or replace function public.app_scope_arr() returns text[]
+language plpgsql stable security definer set search_path=public as $$
+declare c text; a text[]; s jsonb;
+begin
+  c:=current_setting('app.c_sids', true);
+  if c is not null and c<>'' then return c::text[]; end if;
+  s:=app_scope();
+  select coalesce(array_agg(distinct v),'{}') into a from (
+    select x#>>'{}' v from jsonb_array_elements(coalesce(s->'c','[]'::jsonb)) x
+    union select x#>>'{}' from jsonb_array_elements(coalesce(s->'b','[]'::jsonb)) x
+    union select x#>>'{}' from jsonb_array_elements(coalesce(s->'u','[]'::jsonb)) x
+    union select r.id::text from records r
+     where r.entity='orgunit' and not r.deleted
+       and exists(select 1 from jsonb_array_elements(coalesce(s->'c','[]'::jsonb)) cc
+                  where r.data::text like '%'||(cc#>>'{}')||'%')
+  ) q where v is not null and v<>'';
+  perform set_config('app.c_sids', a::text, true);
+  return a;
+end $$;
+
+create or replace function public.app_scope_ids() returns setof uuid
+language sql stable security definer set search_path=public as
+$$ select x::uuid from unnest(app_scope_arr()) x where x ~ '^[0-9a-fA-F-]{36}$' $$;
+
+create or replace function public.app_scope_pat() returns text[]
+language plpgsql stable security definer set search_path=public as $$
+declare c text; a text[];
+begin
+  c:=current_setting('app.c_spat', true);
+  if c is not null and c<>'' then return c::text[]; end if;
+  select coalesce(array_agg('%'||x||'%'),'{}') into a from unnest(app_scope_arr()) x where x ~ '^[0-9a-fA-F-]{36}$';
+  perform set_config('app.c_spat', a::text, true);
+  return a;
+end $$;
+
+-- همهٔ شناسه‌های ساختاری (شرکت/کسب‌وکار/واحد) — برای تشخیص «رکوردِ بدون وابستگی سازمانی»
+create or replace function public.app_org_pat() returns text[]
+language plpgsql stable security definer set search_path=public as $$
+declare c text; a text[];
+begin
+  c:=current_setting('app.c_org', true);
+  if c is not null and c<>'' then return c::text[]; end if;
+  select coalesce(array_agg('%'||id::text||'%'),'{}') into a from records
+   where entity in ('company','business','orgunit') and not deleted;
+  perform set_config('app.c_org', a::text, true);
+  return a;
+end $$;
+
+-- حالتِ محدوده: 0 = بدون محدودیت │ 1 = محدود │ 2 = سخت‌گیرانه
+create or replace function public.app_scope_mode() returns text
+language plpgsql stable security definer set search_path=public as $$
+declare c text; sc jsonb; m text;
+begin
+  c:=current_setting('app.c_smode', true);
+  if c is not null and c<>'' then return c; end if;
+  if app_is_admin() then m:='0';
+  else
+    sc:=app_scope();
+    if sc is null or coalesce((sc->>'on')::int,0)=0 then m:='0';
+    elsif coalesce((sc->>'strict')::int,0)=1 then m:='2';
+    elsif app_scope_empty() then m:='0';
+    else m:='1';
+    end if;
+  end if;
+  perform set_config('app.c_smode', m, true);
+  return m;
+end $$;
+
+-- همان قواعدِ v3.45، بدون گشتنِ جدول به‌ازای هر ردیف
+create or replace function public.app_in_scope(rid uuid, ent text, d jsonb) returns boolean
+language plpgsql stable security definer set search_path=public as $$
+declare m text; txt text;
+begin
+  if ent in ('chatmsg','letter','company','business','orgunit') then return true; end if;
+  m:=app_scope_mode();
+  if m='0' then return true; end if;
+  if app_is_meta(rid) then return true; end if;
+  if lower(coalesce(d->>'_by',''))=app_email() then return true; end if;
+  if ent='hr' and lower(coalesce(d->>'email',''))=app_email() then return true; end if;
+  txt:=d::text;
+  if txt like any(app_myhr_pat()) then return true; end if;
+  if txt like any(app_scope_pat()) then return true; end if;
+  if m='2' then return false; end if;
+  return not (txt like any(app_org_pat()));
+end $$;
+
+-- آیا این رکورد از قبل روی سرور هست؟ (برای تشخیصِ «ویرایش» در upsert)
+create or replace function public.app_row_exists(rid uuid) returns boolean
+language sql stable security definer set search_path=public as
+$$ select exists(select 1 from records where id=rid) $$;
+
+drop policy if exists rec_insert on public.records;
+create policy rec_insert on public.records for insert to authenticated with check (
+  (select app_approved())
+  and (not app_is_meta(id) or (select app_is_admin())
+       or (id='00000000-0000-4000-8000-00000000aaaa'
+           and jsonb_array_length(app_users_list())=0))
+  and (app_is_meta(id) or app_ent_level(entity) not in ('hide','read'))
+  and (coalesce(data->>'_by','')='' or lower(data->>'_by')=app_email() or (select app_is_admin())
+       or app_row_exists(id))   -- ✏️ رکوردِ موجود = ویرایش؛ سیاستِ update و تریگرِ ضدتحریف نگهبان‌اند
+  and app_hr_priv(entity,data)
+  and app_in_scope(id,entity,data)
+);
+
+select '⚡ v3.85 — سرعت خواندن و ویرایش سند دیگران اعمال شد ✅' as status;

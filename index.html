@@ -761,11 +761,11 @@ document.addEventListener('DOMContentLoaded',function(){iconizeAll();
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.84</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.85</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.84</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:3px">نسخه 3.85</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2517,7 +2517,7 @@ async function bridgeTest(){
 /* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
    ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
    خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
-const APP_VER=384;
+const APP_VER=385;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -3116,6 +3116,8 @@ async function flush(){
   _flushing=true;_flushAt=Date.now(); // 🛟 قفلِ گیرکرده (بیش از ۹۰ ثانیه) خودکار آزاد می‌شود
   try{
     let rlsDropped=0, retries=0;
+    // 🔁 v3.85 — سندهایی که قبلاً سرور رد کرده بود یک‌بار دیگر (با مسیرِ «ویرایش») فرستاده می‌شوند
+    try{if(localStorage.getItem('xr_rejretry')!=='385'){localStorage.setItem('xr_rejretry','385');Object.keys(rejected||{}).forEach(id=>{if(recs[id]&&!queue.includes(id))queue.push(id);});saveQ();}}catch(e){}
     while(queue.length){
       // یکتا‌سازی و برداشتن یک دسته (ارسال گروهی به‌جای تک‌تک — برای ورودهای انبوه اکسل)
       queue=[...new Set(queue)];saveQ();
@@ -3138,6 +3140,11 @@ async function flush(){
           if(!row){queue=queue.filter(x=>x!==id);continue;}
           let one;try{one=await _tmo(Promise.resolve(sb.from('records').upsert(row)),30000);}catch(e){one={error:{message:'سرور جواب نداد',timeout:true}};}
           _flushAt=Date.now();
+          if(one.error&&isRLS(one.error)){ // ✏️ v3.85 — upsertِ سندی که دیگری ساخته را سرور با شرطِ «سازنده» رد می‌کند (مثلاً تأییدِ مدیر روی پیش‌فاکتورِ فروشنده) → همان تغییر به‌صورت «ویرایش» فرستاده می‌شود
+            let up=null;try{up=await _tmo(Promise.resolve(sb.from('records').update({data:row.data,updated_at:row.updated_at,deleted:row.deleted}).eq('id',row.id).select('id')),30000);}catch(e){up=null;}
+            _flushAt=Date.now();
+            if(up&&!up.error&&Array.isArray(up.data)&&up.data.length===1)one={error:null};
+          }
           if(one.error&&isRLS(one.error)){rlsDropped++;queue=queue.filter(x=>x!==id);saveQ();rejAdd(id,one.error.message||one.error.code||'RLS');}
           else if(one.error){setSync('err','خطا در ارسال: '+String(one.error.message||'').slice(0,70)+' — بعداً تلاش می‌شود');return;}
           else{rejClear(id);queue=queue.filter(x=>x!==id);saveQ();}
