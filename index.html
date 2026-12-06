@@ -840,11 +840,11 @@ i,em{font-style:normal}
     <button class="btn big" id="l_go" onclick="doLogin()">ورود</button>
     <div class="quote">«آنچه را که نتوان اندازه گرفت، نمی‌توان مدیریت کرد.»<br><span style="font-size:11px">— پیتر دراکر</span></div>
   </div>
-  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:4px">نسخه 3.88</span></div>
+  <div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:4px">نسخه 3.89</span></div>
 </div>
 
 <div id="app">
-  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:4px">نسخه 3.88</span></div></aside>
+  <aside id="side"><div class="logo"><span class="lgo" style="width:26px;height:26px;border-radius:8px;font-size:14px;margin:0">X</span> XIAOMI</div><nav id="nav"></nav><div class="credit"><span class="cr-ic">🏛️</span> معماری و طراحی: <b>علی خلج</b><br><span style="opacity:.6;font-size:10px;display:block;margin-top:4px">نسخه 3.89</span></div></aside>
   <div id="main">
     <div id="top">
       <button id="burger" onclick="document.getElementById('side').classList.toggle('open')">☰</button>
@@ -2596,7 +2596,7 @@ async function bridgeTest(){
 /* 🔐 v3.74 — حداقل نسخهٔ مجاز: برنامه نسخهٔ خودش را در سربرگ x-client-info به سرور می‌گوید («xiaomi-app/374»).
    ادمین «حداقل نسخه» را در تنظیمات (MO._minv) می‌گذارد؛ گاردِ سرور (SQL v3.74) نوشتنِ نسخه‌های قدیمی‌تر را رد می‌کند و
    خودِ برنامه هم اگر قدیمی باشد صفحه را قفل می‌کند تا به‌روز شود. ⚠️ در هر انتشار APP_VER هم‌زمان با «نسخه X.YY» بالا برود. */
-const APP_VER=388;
+const APP_VER=389;
 const MU='00000000-0000-4000-8000-00000000aaaa', MO='00000000-0000-4000-8000-00000000bbbb', MA='00000000-0000-4000-8000-00000000cccc';
 let _slT=null,_slBusy=false;
 /* 🗜️ فشرده‌سازی بومی مرورگر (deflate) — ظرفیت کش محلی را چند برابر می‌کند */
@@ -6392,7 +6392,7 @@ function costchkHTML(){
   if(!canSeeCost())return '<div class="empty">این بخش فقط برای ادمین و دسترسی «گزارش سود و زیان» است</div>';
   const P=cpPlan();const F=n=>(+n||0).toLocaleString('fa-IR');
   const autoN=P.temps.filter(x=>x.auto).length;
-  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button>${wsiCan()?'<button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button>':''}<button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
+  let h=`<div class="tools" style="margin-bottom:6px"><button class="btn gh sm" onclick="document.getElementById('cpm_a').scrollIntoView({behavior:'smooth'})">🔗 ادغام دستی دو کالا</button>${wsiCan()?'<button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button>':''}<button class="btn sm" onclick="ssiOpen()">📤 ورود فروش از سپیدار</button><button class="btn gh sm" onclick="cpDiagExport()" title="فایل کوچکی از کالا، رسیدها و فاکتورها (بدون نام مشتری) برای بررسی دقیق محاسبهٔ بها">📤 فایل عیب‌یابی بها</button></div><div class="sec"><h3>🧮 کنترل بهای تمام‌شده</h3>
     <p style="font-size:12.5px;color:var(--tx2);line-height:2.1">بهای هر فروش از رسیدِ خریدِ <b>همان کالا</b> می‌آید. اگر رسید انبار روی یک کالا و فاکتور فروش روی کالای دیگری نشسته باشد، فروش «بی‌بها» می‌شود و سود غلط درمی‌آید. این صفحه همهٔ این موارد را پیدا می‌کند و با یک کلیک درستشان می‌کند.</p>
     <div class="comp">
       <div class="chip">🧩 کالای موقت از ورود رسید: <b style="color:${P.temps.length?'var(--bad)':'var(--ok)'}">${F(P.temps.length)}</b></div>
@@ -6912,9 +6912,13 @@ function impcenterHTML(){
     <p style="font-size:12px;color:var(--tx2);line-height:2">خروجی‌های اکسل سپیدار مستقیم و بدون تغییر این‌جا بارگذاری می‌شوند. <b>همهٔ اسناد مالی (فاکتور فروش، رسید/خروج انبار، دریافت و پرداخت) فقط در بخش «مدیریت مالی › اسناد حسابداری» ثبت می‌شوند</b> و هیچ رکورد عملیاتی (فاکتور، فروش، خرید، انتقال) نمی‌سازند — تا بعداً در «⚖️ تطبیق عملیات و حسابداری» با ثبت‌های واحدهای عملیاتی مقایسه شوند. رکورد تکراری هرگز دوباره وارد نمی‌شود.</p>
     <label style="font-size:12px;display:flex;align-items:center;gap:6px;margin-bottom:6px"><input type="checkbox" id="sepMaster" checked style="width:16px;height:16px">به‌روزرسانی اطلاعات پایه از فایل‌های «طرف حساب» و «الگوی کالا» (مشتری/تأمین‌کننده/کالا — سند مالی نیستند)</label>
     <div id="sepPrev"></div></div>`;
-  if(can('c','purchinv'))h+=`<div class="sec" style="border-inline-start:3px solid var(--ok)"><h3>🧾 ورود فاکتور خرید از اکسل سپیدار (رسید انبار)
-    <span style="flex:1"></span><button class="btn gh sm" onclick="go('costchk')">🧮 کنترل بهای تمام‌شده</button><button class="btn sm" onclick="spiOpen()">📂 شروع ورود</button>${wsiCan()?'<button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button>':''}<button class="btn sm" onclick="ssiOpen()">🧾 ورود فاکتور فروش سپیدار</button></h3>
-    <p style="font-size:12px;color:var(--tx2);line-height:2">خروجی اکسل «رسید انبار» سپیدار را <b>همان‌طور که هست</b> بارگذاری کن. هر رسیدِ خرید یک فاکتور خرید می‌شود: تامین‌کننده، انبار، کالا و قیمت سر جای خودشان می‌نشینند و کرایه حمل جدا و به‌نام حمل‌کننده ثبت می‌شود. رسیدی که قبلاً وارد شده، با بارگذاری دوباره تکرار نمی‌شود.</p></div>`;
+  if(can('c','purchinv')||can('c','invoice'))h+=`<div class="sec" style="border-inline-start:3px solid var(--ok)"><h3>🗄 ورود خرید و فروش از سپیدار و سایت
+    <span style="flex:1"></span>${can('c','purchinv')?'<button class="btn sm" onclick="spiOpen()">📥 ورود خرید از سپیدار</button>':''}${can('c','invoice')?'<button class="btn sm" onclick="ssiOpen()">📤 ورود فروش از سپیدار</button>':''}${wsiCan()&&can('c','invoice')?'<button class="btn sm" onclick="wsiOpen()">🌐 ورود سفارش‌های سایت</button>':''}<button class="btn gh sm" onclick="go('costchk')">🧮 کنترل بهای تمام‌شده</button></h3>
+    <div style="font-size:12px;color:var(--tx2);line-height:2.1">
+    <div><b style="color:var(--tx)">خرید از سپیدار</b> — خروجی اکسل «رسید انبار» را همان‌طور که هست بده. هر رسیدِ خرید یک فاکتور خرید می‌شود و کالا در همان انبارِ سپیدار می‌نشیند؛ کرایه حمل جدا و به‌نام حمل‌کننده ثبت می‌شود</div>
+    <div><b style="color:var(--tx)">فروش از سپیدار</b> — خروجی اکسل «فاکتور فروش (ریز اقلام)» را همان‌طور که هست بده. هر فاکتور سپیدار یک فاکتور فروش می‌شود و از انبار کم می‌کند</div>
+    <div><b style="color:var(--tx)">سفارش‌های سایت</b> — خروجی سفارش‌های سایت؛ هر سفارشِ پرداخت‌شده یک فاکتور فروش می‌شود</div>
+    <div style="margin-top:4px">فروش سه راه دارد: ثبت دستیِ کاربران، سایت و سپیدار. هر فروش فقط یک‌بار ثبت می‌شود: اگر همان فاکتور از قبل در برنامه باشد (دستی، از سایت یا از سپیدار)، فاکتور تازه ساخته نمی‌شود و فقط به همان وصل می‌شود. هر فایل را هر چند بار بدهی، چیزی تکرار نمی‌شود</div></div></div>`;
   if(isAdmin())h+=`<div class="sec" style="border-inline-start:3px solid var(--warn)"><h3>📦 ورود گردش انبار (رسید انبار سپیدار — قالب قدیمی CSV)
     <span style="flex:1"></span><button class="btn gh sm" onclick="whImpFixDupes()" title="کالاهای تکراری که ایمپورت قبلی ساخته را به کالاهای اصلی ادغام می‌کند">🧹 اصلاح کالاهای تکراری</button><button class="btn gh sm" onclick="whImpFixSups()" title="تأمین‌کننده‌های جایگزین ایمپورت را با کد سپیدار به تأمین‌کننده‌های اصلی ادغام و فاکتورها را وصل می‌کند">🏭 اصلاح تأمین‌کننده‌ها</button><button class="btn sm" onclick="whImpOpen()">📂 شروع ورود</button></h3>
     <p style="font-size:12px;color:var(--tx2);line-height:2">فایل CSV آماده‌شدهٔ رسید انبار را وارد می‌کند: فاکتورهای خرید (با سرشکن کرایه حمل در قیمت تمام‌شده)، موجودی اول دوره به تفکیک انبار، و انتقال‌های بین انبار.</p></div>`;
@@ -12963,6 +12967,16 @@ function _invSaveCore(status){
   if(invDraft.seller==='__site')invDraft.seller=siteSellerId(true);
   if(_wf&&(!invDraft.seller||!recs[invDraft.seller])){try{const _m=_meHr();if(_m&&recs[_m]&&!recs[_m].del)invDraft.seller=_m;}catch(e){}} // 🔁 پیش‌فاکتورِ گردش فروش: فروشنده = خودِ ثبت‌کننده (مثل قبل از اجباری‌شدن فروشنده)
   if(!invDraft.seller||!recs[invDraft.seller]){alert('فروشندهٔ فاکتور انتخاب نشده است.\n\nاگر مشتری مستقیم از سایت خرید کرده، «🌐 سایت (فروش آنلاین)» را انتخاب کن.');return;}
+  if(!invDraft._editId&&!_wf&&invDraft.kind!=='پیش‌فاکتور'){ // 🔁 v3.89 — فروشِ دستی نباید تکرارِ فروشی باشد که از سایت/سپیدار (یا دستی) از قبل ثبت شده
+    try{const _d=String(dNorm(invDraft.vdate)||invDraft.vdate||today()).slice(0,10),_dn=x=>Math.round(new Date(x+'T00:00:00Z').getTime()/864e5);
+      const _sig=valid.map(l=>l.product+':'+(+l.qty||0)).sort().join('|');let _dup=null;
+      for(const id in recs){const v=recs[id];if(!v||v.del||v.e!=='invoice'||!v.d||v.d.kind==='پیش‌فاکتور'||v.d.status==='باطل')continue;
+        if(!(v.d.customer&&v.d.customer[0]===invDraft.customer))continue;
+        const vd=String(ds(v.d.date)||'').slice(0,10);if(!vd||Math.abs(_dn(vd)-_dn(_d))>3)continue;
+        if(invLinesOf(id).map(l=>((l.d.product&&l.d.product[0])||'')+':'+(+l.d.qty||0)).sort().join('|')===_sig){_dup=v;break;}}
+      if(_dup&&!confirm('به نظر می‌رسد همین فروش قبلاً ثبت شده است:\n\n«'+(_dup.d.title||'')+'» — '+iso2jstr(String(ds(_dup.d.date)).slice(0,10))+(_dup.d.webkey?' (از سایت)':_dup.d.sepkey?' (از سپیدار)':'')+'\nهمین مشتری، همین کالاها و همین تعداد.\n\nاگر فروشِ جداگانه‌ای است «تأیید» را بزن؛ وگرنه «انصراف».'))return;
+    }catch(e){}
+  }
   { // 🧪 کنترل ورود اشتباه: قیمت صفر، تعداد خیلی بزرگ، تاریخِ دور
     const _z=valid.filter(l=>!((+l.price||0)>0)).length;
     if(_z&&invDraft.kind!=='پیش‌فاکتور'&&!confirm(_z.toLocaleString('fa-IR')+' ردیف قیمتِ صفر دارد. اگر هدیه یا گارانتی است ادامه بده؛ وگرنه «لغو» بزن و قیمت را وارد کن.'))return;
